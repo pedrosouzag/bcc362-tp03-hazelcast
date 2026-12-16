@@ -7,7 +7,7 @@ public class Cliente {
 
     // guarda as opcoes do cliente (fica separado do executar para dar para testar sem abrir socket)
     static class Configuracao {
-        int id;                    // qual cliente sou eu (1 a 5)
+        int id;                    // qual cliente sou eu (1 a 10)
         int total;                 // quantos pedidos vou fazer
         int esperaMin, esperaMax;  // descanso entre os pedidos, em ms
         int semente;               // semente do sorteio
@@ -25,11 +25,12 @@ public class Cliente {
         return Integer.parseInt(valor);
     }
 
+    // Funcao que configura o cliente e a semente dos sorteios
     static Configuracao configurar(String[] args, Map<String, String> ambiente) {
         Configuracao c = new Configuracao();
         c.id = Integer.parseInt(args[1]);
-        if (c.id < 1 || c.id > 5) {
-            throw new IllegalArgumentException("Use um cliente de 1 a 5");
+        if (c.id < 1 || c.id > 10) {
+            throw new IllegalArgumentException("Use um cliente de 1 a 10");
         }
 
         // semente: -1 = sorteia uma e imprime, para a rodada poder ser repetida depois
@@ -93,20 +94,29 @@ public class Cliente {
             Thread.sleep(falta);
         }
 
+        int numero_sync = (c.id - 1) % 5 + 1;
+        boolean sortear = "1".equals(System.getenv("SORTEAR"));
         for (int seq = 1; seq <= c.total; seq++) {
             String pedido = c.id + "-" + seq;          // nome unico do pedido, ex.: "3-17"
             long inicio = System.nanoTime();           // relogio para medir o tempo de resposta
 
+            String mensagem = "WRITE " + pedido;
+            if (sortear) {
+                // sorteia uma vez para nao trocar de recurso no reenvio
+                int numero = c.rnd.nextInt(ClusterStore.TOTAL_R) + 1;
+                mensagem = mensagem + " R" + numero;
+                System.out.println("SORTEIO " + pedido + " R" + numero);
+            }
             boolean confirmado = false;
             for (int tentativa = 1; tentativa <= 8; tentativa++) {
                 System.out.println("ENVIO " + pedido + " " + tentativa);
                 // liga no meu cluster sync: saida = falar, entrada = ouvir
-                try (Socket socket = new Socket("127.0.0.1", 6000 + c.id);
+                try (Socket socket = new Socket("127.0.0.1", 6000 + numero_sync);
                      PrintWriter saida = new PrintWriter(socket.getOutputStream(), true);
                      BufferedReader entrada = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
                     socket.setSoTimeout(4000);
-                    saida.println("WRITE " + pedido);      // pede para escrever em r
+                    saida.println(mensagem);      // pede para escrever em r
 
                     // espera aqui ate o cluster sync pegar o lock, escrever e responder
                     String resposta = entrada.readLine();
@@ -128,6 +138,11 @@ public class Cliente {
 
             if (!confirmado) {
                 System.out.println("SEM_CONFIRMACAO " + pedido);
+            }
+
+            if (seq == 5 && "1".equals(System.getenv("PAUSA"))) {
+                System.out.println("PAUSADO");
+                System.in.read();
             }
 
             // descansa antes do proximo pedido (nao precisa descansar depois do ultimo)

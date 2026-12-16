@@ -21,8 +21,7 @@ public class ClusterSync {
     }
 
     // Funcao que protege a escrita com o lock do TP2
-    static void escrever_pedido(String pedido) {
-        String recurso = buscar_recurso(pedido);
+    static void escrever_pedido(String pedido, String recurso) {
         var lock = sync.getCPSubsystem().getLock(recurso);
         long senha = lock.lockAndGetFence();
         try {
@@ -43,12 +42,22 @@ public class ClusterSync {
         var entrada = new BufferedReader(new InputStreamReader(socket.getInputStream()));
         var saida = new PrintWriter(socket.getOutputStream(), true);
         String mensagem = entrada.readLine();
-        if (mensagem == null || !mensagem.matches("WRITE " + id + "-[1-9][0-9]*")) {
+        if (mensagem == null || !mensagem.matches("WRITE (" + id + "|" + (id + 5) + ")-[1-9][0-9]?( R[1-9][0-9]?)?")) {
             saida.println("ERROR pedido_invalido");
             return;
         }
-        String pedido = mensagem.substring(6);
-        escrever_pedido(pedido);
+        String[] partes = mensagem.split(" ");
+        String pedido = partes[1];
+        String recurso = buscar_recurso(pedido);
+        if (partes.length == 3) {
+            recurso = partes[2];
+            int numero = Integer.parseInt(recurso.substring(1));
+            if (numero > ClusterStore.TOTAL_R) {
+                saida.println("ERROR recurso_invalido");
+                return;
+            }
+        }
+        escrever_pedido(pedido, recurso);
         saida.println("COMMITTED " + pedido);
     }
 

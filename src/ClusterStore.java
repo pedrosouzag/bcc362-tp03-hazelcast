@@ -46,8 +46,11 @@ public class ClusterStore {
     static void iniciar_store(int id) throws Exception {
         Config config = criar_configuracao("tp3-store", 5800 + id, ENDERECOS);
         MapConfig mapa = new MapConfig("recursos");
-        mapa.setBackupCount(2);
-        mapa.setAsyncBackupCount(0);
+        int sincronos = Integer.parseInt(System.getenv().getOrDefault("SINCRONOS", "2"));
+        int assincronos = Integer.parseInt(System.getenv().getOrDefault("ASSINCRONOS", "0"));
+        mapa.setBackupCount(sincronos);
+        mapa.setAsyncBackupCount(assincronos);
+        System.out.println("BACKUPS " + sincronos + " " + assincronos);
         mapa.setReadBackupData(true);
         config.addMapConfig(mapa);
 
