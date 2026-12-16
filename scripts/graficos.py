@@ -37,7 +37,7 @@ def escrever_graficos(caminho):
     with open(caminho, encoding="utf-8-sig") as arquivo:
         rodadas = list(csv.DictReader(arquivo))
 
-    with open("graficos.html", "w", encoding="utf-8") as arquivo:
+    with open("resultados/graficos.html", "w", encoding="utf-8") as arquivo:
         arquivo.write("""<!doctype html><html lang="pt-BR"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TP3 • Recursos e replicação</title>

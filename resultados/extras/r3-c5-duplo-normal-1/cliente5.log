@@ -1,0 +1,45 @@
+CLIENTE id=5 pedidos=10 espera=150..150ms semente=362
+SORTEIO 5-1 R3
+ENVIO 5-1 1
+DESCONHECIDO 5-1 java.net.SocketTimeoutException: Read timed out
+ENVIO 5-1 2
+COMMITTED cliente=5 request_id=5-1 resposta_ms=5186
+FIM 5-1 1797430642728
+SORTEIO 5-2 R1
+ENVIO 5-2 1
+COMMITTED cliente=5 request_id=5-2 resposta_ms=9
+FIM 5-2 1797430642902
+SORTEIO 5-3 R3
+ENVIO 5-3 1
+COMMITTED cliente=5 request_id=5-3 resposta_ms=10
+FIM 5-3 1797430643074
+SORTEIO 5-4 R2
+ENVIO 5-4 1
+COMMITTED cliente=5 request_id=5-4 resposta_ms=8
+FIM 5-4 1797430643244
+SORTEIO 5-5 R2
+ENVIO 5-5 1
+COMMITTED cliente=5 request_id=5-5 resposta_ms=7
+FIM 5-5 1797430643417
+PAUSADO
+SORTEIO 5-6 R1
+ENVIO 5-6 1
+COMMITTED cliente=5 request_id=5-6 resposta_ms=14
+FIM 5-6 1797430643849
+SORTEIO 5-7 R2
+ENVIO 5-7 1
+COMMITTED cliente=5 request_id=5-7 resposta_ms=9
+FIM 5-7 1797430644017
+SORTEIO 5-8 R1
+ENVIO 5-8 1
+COMMITTED cliente=5 request_id=5-8 resposta_ms=10
+FIM 5-8 1797430644192
+SORTEIO 5-9 R2
+ENVIO 5-9 1
+COMMITTED cliente=5 request_id=5-9 resposta_ms=14
+FIM 5-9 1797430644368
+SORTEIO 5-10 R2
+ENVIO 5-10 1
+COMMITTED cliente=5 request_id=5-10 resposta_ms=9
+FIM 5-10 1797430644536
+CLIENTE_CONCLUIDO id=5 pedidos=10

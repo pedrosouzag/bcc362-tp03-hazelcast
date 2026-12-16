@@ -4,6 +4,53 @@ O cliente pede uma escrita. O Sync decide quem entra. O Store guarda o históric
 
 Seguimos a trilha B3 e a família F2 do [enunciado do TP3](https://docs.google.com/document/d/1brJz4eT_OHCYH1qLgmwieLMsXmCMrIEnNvxXAHxNSf4/edit). O texto pede um R. Como o professor pediu mais recursos no TP2, a quantidade continua configurável. Cada R tem seu próprio lock e seu próprio histórico.
 
+## Onde está o código
+
+A branch desta versão é `main`. Em [src/](src/) ficam os processos Java. Em [scripts/](scripts/) ficam os programas Python para executar, testar e verificar os experimentos e gerar gráficos. Rode os comandos da raiz do repositório.
+
+## Versão com vários Rs
+
+Cada recurso tem um lock e um histórico. A posição de cada pedido no histórico dá a versão, e o número de pedidos dá o contador. Clientes em Rs diferentes podem trabalhar ao mesmo tempo. O Store trata uma entrada por vez no método process de Atualizacao.java.
+
+Para rodar os experimentos extras, abra o terminal na raiz do projeto com Java 21 e Python 3. Não rode duas baterias ao mesmo tempo.
+
+```sh
+javac -encoding UTF-8 -cp "lib/*" -d bin src/*.java
+python scripts/testar.py
+python scripts/experimentos.py 1
+```
+
+O número 1 identifica a repetição. Use 2 na próxima vez para preservar os logs. A saída mostra quais Stores estão ativos, o contador e o dono de cada R, os reenvios e as perdas. Os dados ficam em rodadas. Para conferir os testes já salvos no repositório e gerar os gráficos, use os comandos abaixo.
+
+```sh
+python scripts/verificar.py resultados/extras
+python scripts/graficos.py resultados/extras.csv
+```
+
+Abra [graficos.html](resultados/graficos.html) no navegador ou veja a [tabela](resultados/extras.csv) no GitHub. O segundo comando lê a tabela já salva. Para usar dados novos, redirecione a saída de verificar.py para um CSV em UTF-8 e passe esse arquivo a graficos.py.
+
+### O que aconteceu nas dez rodadas extras
+
+Os clientes receberam 550 confirmações de pedidos distintos dentro das respectivas rodadas. O reenvio proposital não gerou outro incremento em nenhuma delas. Com dez clientes e dez recursos, os 100 pedidos apareceram uma vez cada, todos no R sorteado.
+
+Na [rodada sem backup](resultados/extras/r5-c5-sem-dono-1/recursos.csv), o Store 1 era dono de R1 e R2 e caiu depois de 25 pedidos. Sumiram quatro IDs de R1 e cinco de R2. Os clientes chegaram a receber 50 confirmações e o histórico terminou com 41 pedidos. Nas demais rodadas não observamos perdas, inclusive na [queda de dois membros](resultados/extras/r5-c5-duplo-dupla-1/recursos.csv) com dois backups síncronos.
+
+### Como os experimentos funcionam
+
+O cliente sorteia o recurso com semente 362 mais o seu ID. Ele escolhe o R antes do laço de tentativas. A mensagem `WRITE 1-5 R1` significa que o cliente 1 quer aplicar o quinto pedido em R1. Todo reenvio conserva o ID e a chave. A deduplicação é por recurso e pressupõe esse comportamento dos clientes.
+
+Primeiro, cinco clientes usam 1, 3, 5 e 10 recursos. Depois, dez clientes usam dez recursos. Os cinco Syncs continuam ativos. O cliente 6 usa o mesmo Sync que o 1, o 7 usa o mesmo que o 2 e assim por diante. Cada Sync atende uma conexão por vez.
+
+Depois, com cinco clientes e cinco Rs, o script derruba o dono do recurso sorteado para 1-5. Repete o cenário sem backup, com um síncrono, com dois síncronos e com dois assíncronos. Por fim, com dois backups síncronos, pede o encerramento de dois processos seguidos antes de esperar que terminem.
+
+Em todas as rodadas, os clientes param após o quinto pedido. O script reenvia 1-5 pelo mesmo Sync e guarda a resposta em repeticao.log. Cada arquivo .antes registra os pedidos antes da queda, .depois mostra o fim da carga e .final mostra o estado após a reintegração. O verificador gera pedidos.csv e recursos.csv. Este último indica as mudanças de dono, os IDs perdidos e os pedidos gravados fora do R sorteado.
+
+Os experimentos extras são uma rodada por configuração. A pausa dá tempo para a replicação assíncrona avançar. Mesmo que o teste termine sem perdas, isso não garante que uma falha imediatamente após a confirmação preserve os dados. Quando faltam backups, uma leitura pode ir ao dono. Leituras iguais nos três processos não provam que existam três cópias locais.
+
+## Experimentos do enunciado
+
+Os comandos a seguir mantêm a distribuição circular da primeira versão, sem sorteio. Os três momentos de falha usam o mapa configurado com dois backups síncronos.
+
 ## Como executar
 
 Testado no Windows com Amazon Corretto 21.0.13, Python 3.12.10 e Hazelcast 5.4.0. Java e javac devem estar no PATH. O Python só usa a biblioteca padrão. O JAR veio do [TP2](https://github.com/pedrosouzag/bcc362-tp02-hazelcast). A soma SHA-256 está em lib. Consulte a [licença desta versão](https://github.com/hazelcast/hazelcast/blob/v5.4.0/LICENSE). O teste usa a distribuição comunitária sem chave Enterprise.
@@ -12,12 +59,12 @@ Na raiz do projeto, com as portas 5701–5705, 5801–5803 e 6001–6005 livres,
 
 ```sh
 javac -encoding UTF-8 -cp "lib/*" -d bin src/*.java
-python testar.py
-python executar.py 1 3 normal recebido propagacao ocioso
-python verificar.py rodadas
+python scripts/testar.py
+python scripts/executar.py 1 3 normal recebido propagacao ocioso
+python scripts/verificar.py rodadas
 ```
 
-O primeiro número é a quantidade de recursos. O segundo é o número de repetições de cada cenário. Para testar três recursos em uma rodada sem falha, use `python executar.py 3 1 normal`. Execute uma bateria por vez. O script cria uma pasta por rodada e recusa sobrescrever resultados. Renomeie a pasta rodadas antes de repetir a mesma bateria. Para conferir os dados já coletados, use `python verificar.py resultados`.
+O primeiro número é a quantidade de recursos. O segundo é o número de repetições de cada cenário. Para testar três recursos em uma rodada sem falha, use `python scripts/executar.py 3 1 normal`. Execute uma bateria por vez. O script cria uma pasta por rodada e recusa sobrescrever resultados. Renomeie a pasta rodadas antes de repetir a mesma bateria. Para conferir os dados já coletados, use `python scripts/verificar.py resultados`.
 
 ## Caminho do pedido 1-5
 
@@ -67,4 +114,4 @@ Nas 12 rodadas com um recurso houve 600 confirmações, 48 reenvios e nenhum efe
 
 Na rodada adicional com três recursos foram 17, 17 e 16 pedidos. Essa rodada inclui os ajustes finais de validação do cliente e o aviso de tentativas esgotadas. Nas 12 anteriores, nenhum cliente esgotou as tentativas.
 
-Consulte a [tabela por rodada](resumo.csv), os [logs](resultados), a [apresentação em PDF](docs/APRESENTACAO.pdf) e o [arquivo editável em Marp](docs/APRESENTACAO.md).
+Consulte a [tabela por rodada](resultados/resumo.csv), os [logs](resultados), a [apresentação em PDF](docs/APRESENTACAO.pdf) e o [arquivo editável em Marp](docs/APRESENTACAO.md).

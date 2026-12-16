@@ -1,0 +1,6 @@
+recurso,dono_antes,dono_depois,dono_final,antes,depois,final,perdidos,fora_do_recurso
+R1,2,1,2,4,10,10,,
+R2,3,3,3,5,11,11,,
+R3,3,3,3,3,4,4,,
+R4,1,1,1,5,10,10,,
+R5,3,3,3,8,15,15,,

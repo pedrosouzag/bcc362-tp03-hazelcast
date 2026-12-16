@@ -1,0 +1,43 @@
+CLIENTE id=5 pedidos=10 espera=150..150ms semente=362
+SORTEIO 5-1 R4
+ENVIO 5-1 1
+COMMITTED cliente=5 request_id=5-1 resposta_ms=3297
+FIM 5-1 1797430797273
+SORTEIO 5-2 R4
+ENVIO 5-2 1
+COMMITTED cliente=5 request_id=5-2 resposta_ms=9
+FIM 5-2 1797430797450
+SORTEIO 5-3 R4
+ENVIO 5-3 1
+COMMITTED cliente=5 request_id=5-3 resposta_ms=8
+FIM 5-3 1797430797619
+SORTEIO 5-4 R2
+ENVIO 5-4 1
+COMMITTED cliente=5 request_id=5-4 resposta_ms=7
+FIM 5-4 1797430797789
+SORTEIO 5-5 R5
+ENVIO 5-5 1
+COMMITTED cliente=5 request_id=5-5 resposta_ms=11
+FIM 5-5 1797430797951
+PAUSADO
+SORTEIO 5-6 R1
+ENVIO 5-6 1
+COMMITTED cliente=5 request_id=5-6 resposta_ms=185
+FIM 5-6 1797430798563
+SORTEIO 5-7 R1
+ENVIO 5-7 1
+COMMITTED cliente=5 request_id=5-7 resposta_ms=12
+FIM 5-7 1797430798734
+SORTEIO 5-8 R5
+ENVIO 5-8 1
+COMMITTED cliente=5 request_id=5-8 resposta_ms=12
+FIM 5-8 1797430798906
+SORTEIO 5-9 R5
+ENVIO 5-9 1
+COMMITTED cliente=5 request_id=5-9 resposta_ms=8
+FIM 5-9 1797430799073
+SORTEIO 5-10 R1
+ENVIO 5-10 1
+COMMITTED cliente=5 request_id=5-10 resposta_ms=7
+FIM 5-10 1797430799244
+CLIENTE_CONCLUIDO id=5 pedidos=10

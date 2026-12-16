@@ -1,0 +1,11 @@
+rodada,confirmados,reenvios,extras,perdas,pendentes,mediana_ms,p95_ms,intervalo_ms,recuperacao_ms
+r1-c5-duplo-normal-1,50,6,0,0,0,12.5,5206,-,-
+r10-c10-duplo-normal-1,100,1,0,0,0,12.0,2981,-,-
+r10-c5-duplo-normal-1,50,6,0,0,0,12.0,6149,-,-
+r3-c5-duplo-normal-1,50,6,0,0,0,10.0,5159,-,-
+r5-c5-assincrono-dono-1,50,1,0,0,0,8.0,3297,421,197
+r5-c5-duplo-dono-1,50,6,0,0,0,12.5,4728,604,350
+r5-c5-duplo-dupla-1,50,5,0,0,0,9.0,4330,1122,860
+r5-c5-duplo-normal-1,50,6,0,0,0,11.0,5125,-,-
+r5-c5-sem-dono-1,50,6,0,9,9,8.0,6130,467,228
+r5-c5-simples-dono-1,50,5,0,0,0,13.0,4332,462,220

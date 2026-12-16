@@ -1,0 +1,41 @@
+SERVIDOR_PRONTO id=2
+ACQUIRE R9 7-1 fence=11 dono=null
+GRAVADO 7-1 versao=1
+ACQUIRE R9 2-1 fence=21 dono=Member [127.0.0.1]:5801 - c66f5e0e-0b6b-4798-9d0e-19e198ae00bd
+GRAVADO 2-1 versao=2
+ACQUIRE R2 7-2 fence=28 dono=Member [127.0.0.1]:5803 - 7ff510c1-5130-481e-964c-1d9bf52b0fb8
+GRAVADO 7-2 versao=1
+ACQUIRE R5 2-2 fence=41 dono=Member [127.0.0.1]:5802 - fdcd864c-65fc-47ff-9284-23fb70768539
+GRAVADO 2-2 versao=4
+ACQUIRE R9 7-3 fence=48 dono=Member [127.0.0.1]:5801 - c66f5e0e-0b6b-4798-9d0e-19e198ae00bd
+GRAVADO 7-3 versao=3
+ACQUIRE R3 2-3 fence=65 dono=Member [127.0.0.1]:5802 - fdcd864c-65fc-47ff-9284-23fb70768539
+GRAVADO 2-3 versao=5
+ACQUIRE R4 7-4 fence=68 dono=Member [127.0.0.1]:5802 - fdcd864c-65fc-47ff-9284-23fb70768539
+GRAVADO 7-4 versao=6
+ACQUIRE R10 2-4 fence=85 dono=Member [127.0.0.1]:5801 - c66f5e0e-0b6b-4798-9d0e-19e198ae00bd
+GRAVADO 2-4 versao=6
+ACQUIRE R5 7-5 fence=88 dono=Member [127.0.0.1]:5802 - fdcd864c-65fc-47ff-9284-23fb70768539
+GRAVADO 7-5 versao=6
+ACQUIRE R9 2-5 fence=105 dono=Member [127.0.0.1]:5801 - c66f5e0e-0b6b-4798-9d0e-19e198ae00bd
+GRAVADO 2-5 versao=4
+ACQUIRE R10 7-6 fence=113 dono=Member [127.0.0.1]:5801 - c66f5e0e-0b6b-4798-9d0e-19e198ae00bd
+GRAVADO 7-6 versao=9
+ACQUIRE R5 2-6 fence=123 dono=Member [127.0.0.1]:5802 - fdcd864c-65fc-47ff-9284-23fb70768539
+GRAVADO 2-6 versao=8
+ACQUIRE R10 7-7 fence=133 dono=Member [127.0.0.1]:5801 - c66f5e0e-0b6b-4798-9d0e-19e198ae00bd
+GRAVADO 7-7 versao=11
+ACQUIRE R9 2-7 fence=142 dono=Member [127.0.0.1]:5801 - c66f5e0e-0b6b-4798-9d0e-19e198ae00bd
+GRAVADO 2-7 versao=7
+ACQUIRE R10 7-8 fence=153 dono=Member [127.0.0.1]:5801 - c66f5e0e-0b6b-4798-9d0e-19e198ae00bd
+GRAVADO 7-8 versao=14
+ACQUIRE R7 2-8 fence=162 dono=Member [127.0.0.1]:5801 - c66f5e0e-0b6b-4798-9d0e-19e198ae00bd
+GRAVADO 2-8 versao=7
+ACQUIRE R5 7-9 fence=172 dono=Member [127.0.0.1]:5802 - fdcd864c-65fc-47ff-9284-23fb70768539
+GRAVADO 7-9 versao=13
+ACQUIRE R3 2-9 fence=182 dono=Member [127.0.0.1]:5802 - fdcd864c-65fc-47ff-9284-23fb70768539
+GRAVADO 2-9 versao=10
+ACQUIRE R3 7-10 fence=191 dono=Member [127.0.0.1]:5802 - fdcd864c-65fc-47ff-9284-23fb70768539
+GRAVADO 7-10 versao=11
+ACQUIRE R6 2-10 fence=201 dono=Member [127.0.0.1]:5803 - 7ff510c1-5130-481e-964c-1d9bf52b0fb8
+GRAVADO 2-10 versao=12

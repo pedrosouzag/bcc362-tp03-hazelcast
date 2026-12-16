@@ -204,5 +204,5 @@ def verificar_rodada(pasta, terminal=0):
 if __name__ == "__main__":
     print("rodada,confirmados,reenvios,extras,perdas,pendentes,mediana_ms,p95_ms,intervalo_ms,recuperacao_ms")
     for pasta in sorted(Path(sys.argv[1]).iterdir()):
-        if pasta.is_dir():
+        if pasta.is_dir() and pasta.name.startswith("r") and "-" in pasta.name:
             verificar_rodada(pasta)

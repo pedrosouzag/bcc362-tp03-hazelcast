@@ -1,0 +1,43 @@
+CLIENTE id=7 pedidos=10 espera=150..150ms semente=362
+SORTEIO 7-1 R9
+ENVIO 7-1 1
+COMMITTED cliente=7 request_id=7-1 resposta_ms=3150
+FIM 7-1 1797430701396
+SORTEIO 7-2 R2
+ENVIO 7-2 1
+COMMITTED cliente=7 request_id=7-2 resposta_ms=10
+FIM 7-2 1797430701573
+SORTEIO 7-3 R9
+ENVIO 7-3 1
+COMMITTED cliente=7 request_id=7-3 resposta_ms=9
+FIM 7-3 1797430701745
+SORTEIO 7-4 R4
+ENVIO 7-4 1
+COMMITTED cliente=7 request_id=7-4 resposta_ms=10
+FIM 7-4 1797430701917
+SORTEIO 7-5 R5
+ENVIO 7-5 1
+COMMITTED cliente=7 request_id=7-5 resposta_ms=11
+FIM 7-5 1797430702092
+PAUSADO
+SORTEIO 7-6 R10
+ENVIO 7-6 1
+COMMITTED cliente=7 request_id=7-6 resposta_ms=18
+FIM 7-6 1797430702614
+SORTEIO 7-7 R10
+ENVIO 7-7 1
+COMMITTED cliente=7 request_id=7-7 resposta_ms=19
+FIM 7-7 1797430702786
+SORTEIO 7-8 R10
+ENVIO 7-8 1
+COMMITTED cliente=7 request_id=7-8 resposta_ms=18
+FIM 7-8 1797430702959
+SORTEIO 7-9 R5
+ENVIO 7-9 1
+COMMITTED cliente=7 request_id=7-9 resposta_ms=9
+FIM 7-9 1797430703121
+SORTEIO 7-10 R3
+ENVIO 7-10 1
+COMMITTED cliente=7 request_id=7-10 resposta_ms=14
+FIM 7-10 1797430703300
+CLIENTE_CONCLUIDO id=7 pedidos=10
