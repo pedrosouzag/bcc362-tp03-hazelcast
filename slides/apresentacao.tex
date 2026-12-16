@@ -69,7 +69,7 @@ No TP2, o acesso era um \texttt{sleep}. No TP3, cada pedido grava seu ID no hist
 \note{O TP2 estuda a ordem de entrada na seção crítica. O TP3 estuda como o dado escrito sobrevive à falha e como o cliente descobre se deve reenviar.}
 \end{frame}
 % 3
-\begin{frame}{No TP2, um pedido podia precisar de dois Rs}
+\begin{frame}{Pedidos com dois Rs no TP3}
 \begin{columns}[T]
 \begin{column}{.47\textwidth}
 \begin{block}{Dois pedidos em sentidos opostos}
@@ -81,17 +81,17 @@ Se cada um segurar o seu primeiro lock e esperar pelo outro, os dois ficam bloqu
 \begin{column}{.47\textwidth}
 \begin{block}{Ordem global dos locks}
 \textbf{Os dois pegam $R_1$ antes de $R_2$.}\\[.2cm]
-O Sync simula o acesso com os dois locks em mãos.\\[.2cm]
+O Sync grava no \texttt{IMap} com os dois locks em mãos.\\[.2cm]
 Os blocos \texttt{finally} liberam $R_2$ e depois $R_1$.
 \end{block}
 \end{column}
 \end{columns}
-\legenda{No TP2, cinco clientes pediram o mesmo par em ordens opostas. Nas três rodadas, os 150 pedidos terminaram e o observador registrou zero sobreposições.}
-\note{A extensão pede dois recursos no mesmo pedido. O código usa a ordem global mesmo quando o cliente envia R2 R1. O observador conta os intervalos de R1 e R2 separadamente. Os experimentos do TP2 estão em resultados/dois-r no repositório do TP2. A seção crítica dessa extensão continua simulada.}
+\legenda{Em sete rodadas com pedidos em par, 350 pedidos terminaram e produziram 700 incrementos, um por chave solicitada.}
+\note{A extensão pede dois recursos no mesmo pedido. O código usa a ordem global mesmo quando o cliente envia R2 R1. O Sync mantém ambos os locks durante as duas escritas reais. A ordem numérica também vale para R10.}
 \end{frame}
 % 4
 \begin{frame}{Arquitetura do TP3}
-Cada cliente envia pedidos ao seu Sync na carga principal. A chave do pedido indica o recurso que será gravado. \az{Qualquer Sync pode acessar qualquer um dos cinco recursos.}
+Cada cliente envia pedidos ao seu Sync na carga principal. O pedido indica uma chave ou um par de chaves. \az{Qualquer Sync pode acessar qualquer um dos cinco recursos.}
 \begin{center}
 \begin{tikzpicture}[font=\small,x=2.22cm]
 \node[anchor=east,cab] at (-.55,4.3) {Clientes};
@@ -138,26 +138,26 @@ Cada linha representa um R. O \az{dono} executa a escrita e os outros dois membr
 
 \section{Replicação}
 % 6
-\begin{frame}[fragile]{O código do Cluster Sync (simplificado)}
+\begin{frame}[fragile]{O código que evita deadlock entre dois Rs}
 \begin{lstlisting}
-var lock = sync.getCPSubsystem().getLock(recurso);
-long senha = lock.lockAndGetFence();
+String primeiro = "R" + Math.min(numero_a, numero_b);
+String segundo  = "R" + Math.max(numero_a, numero_b);
+long senha_primeiro = lock_primeiro.lockAndGetFence();
 try {
-    IMap<String, String> mapa = store.getMap("recursos");
-    Atualizacao escrita = new Atualizacao(pedido, false);
-    int versao = mapa.executeOnKey(recurso, escrita);
+    long senha_segundo = lock_segundo.lockAndGetFence();
+    try {
+        gravar_recurso(pedido, primeiro, senha_primeiro);
+        gravar_recurso(pedido, segundo, senha_segundo);
+    } finally {
+        lock_segundo.unlock();
+    }
 } finally {
-    lock.unlock();
+    lock_primeiro.unlock();
 }
 \end{lstlisting}
-\begin{itemize}\small\setlength\itemsep{.11cm}
-\item O Sync obtém o lock do recurso escolhido, por exemplo, $R_5$.
-\item No TP2, o \id{try} continha um \id{sleep}. Agora \id{executeOnKey} executa a atualização no dono da chave.
-\item Se a escrita lançar uma exceção, o \id{finally} ainda chama \id{unlock()}. O Sync só envia \id{COMMITTED} se o método terminar com sucesso.
-\end{itemize}
-\note{Abrir ClusterSync.java, método escrever\_pedido. O trecho omite a consulta da partição e os prints. A senha é o token usado no log. O parâmetro false identifica a execução no dono. O finally roda na mesma thread que adquiriu o lock. Se a JVM do Sync cair, não há garantia de execução do finally.}
+\small Cada escrita chama \texttt{executeOnKey} no \texttt{IMap}. A ordem crescente impede a espera circular.
+\note{Trecho simplificado do método escrever\_par. Foram omitidos logs e a interrupção usada no teste. Em cada chave, EntryProcessor verifica o ID e atualiza o histórico em uma única operação. O pedido usa duas operações no Store e pode ficar parcial até o reenvio.}
 \end{frame}
-
 % 7
 \begin{frame}{Como o \texttt{EntryProcessor} evita duplicações?}
 Um pedido tem o formato \id{cliente-sequência}. O tamanho do histórico é o contador de R. A posição indica a versão.
@@ -195,7 +195,7 @@ $R_5$&5-1&4-2&3-3&2-4&\az{1-5}&10\\
 \draw[seta,navy] (5.75,.39)--node[above,align=center]{4. Libera o lock e envia\\\texttt{COMMITTED}}(0,.39);
 \end{tikzpicture}
 \end{center}
-\small Com os três membros ativos, uma escrita nova espera dois backups síncronos. Se um membro cair, só cabe uma cópia além do dono. Os dados ficam em memória. Sem confirmação no prazo, o cliente repete o mesmo ID.
+\small Com os três membros ativos, uma escrita nova espera dois backups síncronos. Se um membro cair, só cabe uma cópia além do dono. Nos pedidos em par, o Sync confirma após as duas escritas. Os dados ficam em memória.
 \note{Visão lógica de uma escrita nova. O Store representa o dono e os backups em conjunto. As respostas podem chegar em outra ordem. O cliente Hazelcast controla as confirmações esperadas. Com dois membros ativos, cabe um backup. Sem a confirmação esperada, o resultado pode ficar indeterminado. A escrita fica em memória.}
 \end{frame}
 
@@ -405,13 +405,33 @@ Dois síncronos &2&50&\ok{50}\\
 
 \section{Conclusão}
 % 18
+\begin{frame}[fragile]{Log do reenvio entre as duas escritas}
+\az{Sync 1 depois de gravar em $R_1$ e antes de gravar em $R_2$}
+\begin{lstlisting}[language={}]
+GRAVADO 1-5 versao=8
+PAR_INTERROMPIDO 1-5 apos=R1
+\end{lstlisting}
+\az{Store e cliente na segunda tentativa}
+\begin{lstlisting}[language={}]
+REPETIDO 1-5 8
+COMMITTED cliente=1 request_id=1-5 resposta_ms=349
+\end{lstlisting}
+\begin{itemize}\small
+\item O Sync fecha a conexão entre as escritas. O cliente reenvia o mesmo ID e par.
+\item $R_1$ encontra o ID já gravado. $R_2$ recebe o incremento que faltava.
+\item As escritas são atômicas por chave. Se o cliente parar após a primeira, o pedido pode ficar parcial.
+\end{itemize}
+\note{Abrir resultados/pares/r5-pares-interrupcao-1. São trechos de sync1.log, store1.log e cliente1.log. Conferir o histórico final nos três membros.}
+\end{frame}
+
+% 19
 \begin{frame}{Conclusão}
 \begin{enumerate}
 \setlength\itemsep{.35cm}
 \item \az{Recursos diferentes podem avançar em paralelo.}\\
 Testamos 1, 3, 5 e 10 recursos com até 10 clientes. Na falha de propagação, $R_4$ teve resposta em 2 ms e $R_5$ em 5\,051 ms.
-\item \az{O histórico permite reconhecer um reenvio.}\\
-Nas dez rodadas extras, os clientes receberam 550 confirmações. Nenhum reenvio gerou outro incremento.
+\item \az{Dois Rs podem participar de um pedido.}\\
+Os Syncs adquirem os locks em ordem crescente. O reenvio mantém o mesmo ID e evita repetir um incremento em cada R.
 \item \az{A sobrevivência dos dados depende das cópias.}\\
 Comparamos backups síncronos e assíncronos. Sem backup, perdemos nove IDs. Com dois síncronos, todos os cinco Rs sobreviveram à queda dupla.
 \end{enumerate}
@@ -419,4 +439,3 @@ Comparamos backups síncronos e assíncronos. Sem backup, perdemos nove IDs. Com
 \note{Discussão, 5 minutos. Cada integrante explica uma parte do teste. Mostrar a saída do terminal, o verificador por ID e os gráficos em resultados/graficos.html. O CP Subsystem controla os locks. O IMap não herda as garantias do CP. Para estudar falhas do Sync, seria preciso tratar expiração de sessão e validar o token de escrita no Store.}
 \end{frame}
 \end{document}
-

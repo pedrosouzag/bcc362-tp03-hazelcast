@@ -16,6 +16,23 @@ Para verificar os logs salvos, rode `python scripts/verificar.py resultados/cinc
 
 Na [primeira queda durante a replicação](resultados/cinco-r/r5-propagacao-1), subtraímos o horário da queda em store3.log do primeiro FIM de cada recurso após a queda. Os tempos de R1 a R5 foram 5105, 3, 5280, 2 e 5051 ms. O tempo de 5058 ms do pedido 1-5 conta desde o envio, 7 ms antes da queda. São medidas de resposta dos clientes, não tempos internos de promoção.
 
+
+## Pedidos com dois recursos
+
+O modo opcional `PEDIDOS_EM_PAR=1` traz ao TP3 a extensão de múltiplos recursos proposta no enunciado do TP2. O protocolo aceita `WRITE <id> R1 R2` e `WRITE <id> R2 R1`. Os clientes ímpares e pares pedem o mesmo par em ordens diferentes. O Sync obtém o lock de menor número primeiro e solta os dois em ordem inversa usando blocos `finally`. Cada escrita usa o mesmo ID e passa pelo EntryProcessor do recurso escolhido.
+
+O Sync envia `COMMITTED` quando as duas escritas terminam. Existe um intervalo em que a primeira chave já pode ter sido escrita e a segunda ainda não. Se a conexão cair nesse intervalo, o mesmo ID e o mesmo par devem ser reenviados. A chave que já contém o ID ignora a repetição e a outra recebe o incremento. Se o cliente esgotar as tentativas, o pedido pode continuar parcial. Essa recuperação pressupõe que o Store preserve o histórico de deduplicação.
+
+Depois de compilar na raiz, use os comandos abaixo com as portas do projeto livres. Mova os resultados antigos de rodadas caso queira repetir os nomes.
+
+```sh
+python scripts/pares.py
+python scripts/pares.py store
+```
+
+A primeira execução faz três rodadas normais e três com um corte controlado entre as escritas de `1-5`. O corte fecha a conexão do cliente uma vez. A segunda execução derruba um backup de R1 durante a escrita desse mesmo pedido. O verificador exige os 50 pedidos confirmados por rodada, confere a ordem efetiva das duas aquisições e compara os três históricos finais com as chaves pedidas pelos clientes.
+
+Os [logs das rodadas com pares](resultados/pares) incluem os IDs, os locks e a resposta do cliente. Nas seis rodadas principais, os 300 pedidos produziram exatamente 600 incrementos, com 23 reenvios. Na rodada adicional com queda de um backup, os 50 pedidos produziram 100 incrementos, com 10 reenvios.
 ## Versão com vários Rs
 
 Cada recurso tem um lock e um histórico. A posição de cada pedido no histórico dá a versão, e o número de pedidos dá o contador. Clientes em Rs diferentes podem trabalhar ao mesmo tempo. O Store trata uma entrada por vez no método process de Atualizacao.java.
