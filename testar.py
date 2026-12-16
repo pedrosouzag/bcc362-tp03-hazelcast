@@ -26,9 +26,18 @@ def testar_copias(pasta):
     assert ler_historico(pasta, 1) == None
 
 
+"""Funcao que testa pedidos de dez clientes em recursos diferentes"""
+def testar_recursos(pasta):
+    recursos = {"R1": "1-1,10-5", "R2": "10-5,6-1"}
+    confirmados = ["1-1", "10-5", "6-1", "10-10"]
+    resultado = verificar_pedidos(pasta, recursos, confirmados, 10)
+    assert resultado == (1, 1, 97)
+
+
 if __name__ == "__main__":
     with TemporaryDirectory() as caminho:
         testar_pedidos(Path(caminho))
         testar_copias(Path(caminho))
+        testar_recursos(Path(caminho))
     assert calcular_tempos([100, 200, 700], 300) == (500, 400)
     print("Testes concluidos")

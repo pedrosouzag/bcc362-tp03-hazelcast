@@ -100,8 +100,8 @@ def preparar_falha(cenario, dono):
     return numero
 
 
-"""Funcao que executa uma rodada com processos novos"""
-def executar_rodada(cenario):
+"""Funcao que inicia os tres Stores e os cinco Syncs"""
+def iniciar_cluster():
     nomes = []
     for numero in MEMBROS:
         nome = f"store{numero}"
@@ -114,6 +114,12 @@ def executar_rodada(cenario):
     for numero in CLIENTES:
         esperar_resposta(f"sync{numero}", "SERVIDOR_PRONTO")
     esperar_cluster(nomes)
+    return nomes
+
+
+"""Funcao que executa uma rodada com processos novos"""
+def executar_rodada(cenario):
+    nomes = iniciar_cluster()
     dono = buscar_dono(nomes)
     alvo = preparar_falha(cenario, dono)
     for numero in CLIENTES:

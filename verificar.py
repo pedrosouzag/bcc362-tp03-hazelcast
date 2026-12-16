@@ -89,14 +89,14 @@ def calcular_tempos(instantes, queda):
 
 
 """Funcao que confere cada pedido previsto na carga"""
-def verificar_pedidos(pasta, recursos, confirmados):
+def verificar_pedidos(pasta, recursos, confirmados, clientes=TOTAL_CLIENTES):
     efeitos = contar_efeitos(recursos)
     repeticoes = 0
     perdas = 0
     pendentes = 0
     with open(pasta / "pedidos.csv", "w", encoding="utf-8") as arquivo:
         arquivo.write("pedido,confirmado,efeitos,situacao\n")
-        for cliente in range(1, TOTAL_CLIENTES + 1):
+        for cliente in range(1, clientes + 1):
             for sequencia in range(1, TOTAL_PEDIDOS + 1):
                 pedido = f"{cliente}-{sequencia}"
                 quantidade = efeitos.get(pedido, 0)
@@ -121,12 +121,64 @@ def verificar_pedidos(pasta, recursos, confirmados):
     return repeticoes, perdas, pendentes
 
 
+"""Funcao que le o dono e os pedidos em cada etapa da falha"""
+def ler_etapa(pasta, etapa):
+    caminho = next(pasta.glob(f"*.{etapa}"))
+    pedidos = {}
+    donos = {}
+    for linha in ler_linhas(caminho):
+        if not linha.startswith("ESTADO "):
+            continue
+        _, recurso, particao, porta, historico = linha.split()
+        donos[recurso] = int(porta) - 5800
+        pedidos[recurso] = []
+        if historico != "null":
+            pedidos[recurso] = historico.strip(",").split(",")
+    return pedidos, donos
+
+
+"""Funcao que confere os sorteios e os ids antes e depois da queda"""
+def comparar_historicos(pasta, recursos):
+    sorteios = {}
+    for caminho in pasta.glob("cliente*.log"):
+        for linha in ler_linhas(caminho):
+            if linha.startswith("SORTEIO "):
+                _, pedido, recurso = linha.split()
+                sorteios[pedido] = recurso
+
+    antes, donos_antes = ler_etapa(pasta, "antes")
+    depois, donos_depois = ler_etapa(pasta, "depois")
+    final, donos_finais = ler_etapa(pasta, "final")
+    with open(pasta / "recursos.csv", "w", encoding="utf-8") as arquivo:
+        arquivo.write("recurso,dono_antes,dono_depois,dono_final,antes,depois,final,perdidos,fora_do_recurso\n")
+        for recurso in recursos:
+            perdidos = []
+            errados = []
+            for pedido in antes[recurso]:
+                if pedido not in final[recurso]:
+                    perdidos.append(pedido)
+            for pedido in final[recurso]:
+                if sorteios.get(pedido) != recurso:
+                    errados.append(pedido)
+            lista_perdidos = " ".join(perdidos)
+            lista_errados = " ".join(errados)
+            arquivo.write(f"{recurso},{donos_antes[recurso]},{donos_depois[recurso]},"
+                          f"{donos_finais[recurso]},{len(antes[recurso])},{len(depois[recurso])},"
+                          f"{len(final[recurso])},{lista_perdidos},{lista_errados}\n")
+
+
 """Funcao que calcula os resultados de uma rodada"""
-def verificar_rodada(pasta):
+def verificar_rodada(pasta, terminal=0):
     total_r = int(pasta.name.split("-")[0][1:])
     recursos = ler_historico(pasta, total_r)
     confirmados, latencias, instantes, reenvios, queda = ler_eventos(pasta)
-    repeticoes, perdas, pendentes = verificar_pedidos(pasta, recursos, confirmados)
+    clientes = TOTAL_CLIENTES
+    partes = pasta.name.split("-")
+    if partes[1].startswith("c") and partes[1][1:].isdigit():
+        clientes = int(partes[1][1:])
+    repeticoes, perdas, pendentes = verificar_pedidos(pasta, recursos, confirmados, clientes)
+    if (pasta / "repeticao.log").exists() and recursos != None:
+        comparar_historicos(pasta, recursos)
     intervalo, recuperacao = calcular_tempos(instantes, queda)
     mediana = "?"
     p95 = "?"
@@ -136,6 +188,15 @@ def verificar_rodada(pasta):
         posicao = math.ceil(len(latencias) * 0.95) - 1
         p95 = latencias[posicao]
     total = len(set(confirmados))
+    # 1 mostra o resumo na tela, 0 gera uma linha do csv
+    if terminal == 1:
+        print(f"Pedidos previstos  {clientes * TOTAL_PEDIDOS}")
+        print(f"Confirmados        {total}")
+        print(f"Reenvios           {reenvios}")
+        print(f"Efeitos extras     {repeticoes}")
+        print(f"Perdas             {perdas}")
+        print(f"Mediana em ms      {mediana}")
+        return
     print(f"{pasta.name},{total},{reenvios},{repeticoes},{perdas},{pendentes},"
           f"{mediana},{p95},{intervalo},{recuperacao}")
 
