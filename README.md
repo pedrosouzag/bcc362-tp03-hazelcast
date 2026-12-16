@@ -8,6 +8,14 @@ Seguimos a trilha B3 e a família F2 do [enunciado do TP3](https://docs.google.c
 
 A branch desta versão é `main`. Em [src/](src/) ficam os processos Java. Em [scripts/](scripts/) ficam os programas Python para executar, testar e verificar os experimentos e gerar gráficos. Rode os comandos da raiz do repositório.
 
+## Seminário com cinco recursos
+
+A [apresentação em Beamer](slides/apresentacao.pdf) acompanha R1 a R5 durante a carga e as falhas. O [fonte LaTeX](slides/apresentacao.tex) contém os diagramas e as notas de fala. Na [bateria principal com cinco recursos](resultados/cinco-r.csv), registramos 600 confirmações e 66 reenvios em 12 rodadas. Cada histórico terminou com dez IDs distintos por recurso, sem perdas.
+
+Para verificar os logs salvos, rode `python scripts/verificar.py resultados/cinco-r`. Para executar novamente em uma pasta rodadas sem nomes de teste repetidos, use `python scripts/executar.py 5 3 normal recebido propagacao ocioso`.
+
+Na [primeira queda durante a replicação](resultados/cinco-r/r5-propagacao-1), subtraímos o horário da queda em store3.log do primeiro FIM de cada recurso após a queda. Os tempos de R1 a R5 foram 5105, 3, 5280, 2 e 5051 ms. O tempo de 5058 ms do pedido 1-5 conta desde o envio, 7 ms antes da queda. São medidas de resposta dos clientes, não tempos internos de promoção.
+
 ## Versão com vários Rs
 
 Cada recurso tem um lock e um histórico. A posição de cada pedido no histórico dá a versão, e o número de pedidos dá o contador. Clientes em Rs diferentes podem trabalhar ao mesmo tempo. O Store trata uma entrada por vez no método process de Atualizacao.java.
@@ -108,10 +116,10 @@ A mediana e o p95 usam o tempo até a confirmação, incluindo reenvios. O p95 u
 - [EntryProcessor no Hazelcast 5.4](https://docs.hazelcast.com/hazelcast/5.4/computing/entry-processor)
 - [Interface EntryProcessor da versão usada](https://github.com/hazelcast/hazelcast/blob/v5.4.0/hazelcast/src/main/java/com/hazelcast/map/EntryProcessor.java)
 
-## Resultados e seminário
+## Resultados anteriores com um recurso
 
 Nas 12 rodadas com um recurso houve 600 confirmações, 48 reenvios e nenhum efeito duplicado ou confirmado ausente no histórico final. Na primeira rodada de propagação, o dono registrou 1-5 na posição 21. A queda do backup impediu a confirmação inicial. O reenvio recuperou a posição 21. Houve cinco reenvios até na referência sem falha. A carga inclui a abertura das sessões e não separa aquecimento.
 
 Na rodada adicional com três recursos foram 17, 17 e 16 pedidos. Essa rodada inclui os ajustes finais de validação do cliente e o aviso de tentativas esgotadas. Nas 12 anteriores, nenhum cliente esgotou as tentativas.
 
-Consulte a [tabela por rodada](resultados/resumo.csv), os [logs](resultados), a [apresentação em PDF](docs/APRESENTACAO.pdf) e o [arquivo editável em Marp](docs/APRESENTACAO.md).
+Consulte a [tabela por rodada](resultados/resumo.csv), os [logs](resultados), a [apresentação em PDF](slides/apresentacao.pdf) e o [fonte LaTeX](slides/apresentacao.tex). Para gerar o PDF, execute `pdflatex apresentacao.tex` duas vezes dentro de `slides/`. O fonte inclui os desenhos em TikZ e as notas de fala. A versão anterior em Marp permanece em `docs/`.

@@ -1,0 +1,23 @@
+SERVIDOR_PRONTO id=2
+ACQUIRE R2 2-1 fence=11 dono=Member [127.0.0.1]:5802 - 2fcd4438-10fc-43ad-9e12-c23c39a1540d
+GRAVADO 2-1 versao=1
+ACQUIRE R3 2-2 fence=22 dono=Member [127.0.0.1]:5803 - 233c1a00-4df7-4b4c-9ed5-eba2abec4908
+GRAVADO 2-2 versao=2
+ACQUIRE R4 2-3 fence=31 dono=Member [127.0.0.1]:5803 - 233c1a00-4df7-4b4c-9ed5-eba2abec4908
+GRAVADO 2-3 versao=3
+ACQUIRE R5 2-4 fence=41 dono=Member [127.0.0.1]:5803 - 233c1a00-4df7-4b4c-9ed5-eba2abec4908
+GRAVADO 2-4 versao=4
+ACQUIRE R1 2-5 fence=50 dono=Member [127.0.0.1]:5801 - e508f80e-ef8a-4cc2-9a7e-5c00035c8457
+ERRO com.hazelcast.core.IndeterminateOperationStateException: ClientInvocation{clientMessage = ClientMessage{connection=null, length=155, operation=Map.ExecuteOnKey, isRetryable=false, correlationId=30, messageType=12e00, isEvent=false, isfragmented=false}, objectName = recursos, target = partition 5, sentConnection = null} failed because backup acks missed.
+ACQUIRE R1 2-5 fence=74 dono=Member [127.0.0.1]:5801 - e508f80e-ef8a-4cc2-9a7e-5c00035c8457
+GRAVADO 2-5 versao=5
+ACQUIRE R2 2-6 fence=82 dono=Member [127.0.0.1]:5802 - 2fcd4438-10fc-43ad-9e12-c23c39a1540d
+GRAVADO 2-6 versao=6
+ACQUIRE R3 2-7 fence=95 dono=Member [127.0.0.1]:5802 - 2fcd4438-10fc-43ad-9e12-c23c39a1540d
+GRAVADO 2-7 versao=10
+ACQUIRE R4 2-8 fence=104 dono=Member [127.0.0.1]:5801 - e508f80e-ef8a-4cc2-9a7e-5c00035c8457
+GRAVADO 2-8 versao=10
+ACQUIRE R5 2-9 fence=112 dono=Member [127.0.0.1]:5802 - 2fcd4438-10fc-43ad-9e12-c23c39a1540d
+GRAVADO 2-9 versao=10
+ACQUIRE R1 2-10 fence=116 dono=Member [127.0.0.1]:5801 - e508f80e-ef8a-4cc2-9a7e-5c00035c8457
+GRAVADO 2-10 versao=10

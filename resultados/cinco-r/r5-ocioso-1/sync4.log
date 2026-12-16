@@ -1,0 +1,23 @@
+SERVIDOR_PRONTO id=4
+ACQUIRE R4 4-1 fence=10 dono=Member [127.0.0.1]:5801 - 7518622d-2e44-47e6-b7fb-b48be9c511f5
+GRAVADO 4-1 versao=1
+ACQUIRE R4 4-1 fence=15 dono=Member [127.0.0.1]:5801 - 7518622d-2e44-47e6-b7fb-b48be9c511f5
+GRAVADO 4-1 versao=1
+ACQUIRE R5 4-2 fence=27 dono=Member [127.0.0.1]:5801 - 7518622d-2e44-47e6-b7fb-b48be9c511f5
+GRAVADO 4-2 versao=2
+ACQUIRE R1 4-3 fence=37 dono=Member [127.0.0.1]:5801 - 7518622d-2e44-47e6-b7fb-b48be9c511f5
+GRAVADO 4-3 versao=3
+ACQUIRE R2 4-4 fence=47 dono=Member [127.0.0.1]:5802 - 6d3eed4e-9399-4cb0-b061-4091b103dc09
+GRAVADO 4-4 versao=4
+ACQUIRE R3 4-5 fence=57 dono=Member [127.0.0.1]:5801 - 7518622d-2e44-47e6-b7fb-b48be9c511f5
+GRAVADO 4-5 versao=5
+ACQUIRE R4 4-6 fence=67 dono=Member [127.0.0.1]:5801 - 7518622d-2e44-47e6-b7fb-b48be9c511f5
+GRAVADO 4-6 versao=6
+ACQUIRE R5 4-7 fence=77 dono=Member [127.0.0.1]:5801 - 7518622d-2e44-47e6-b7fb-b48be9c511f5
+GRAVADO 4-7 versao=7
+ACQUIRE R1 4-8 fence=87 dono=Member [127.0.0.1]:5801 - 7518622d-2e44-47e6-b7fb-b48be9c511f5
+GRAVADO 4-8 versao=8
+ACQUIRE R2 4-9 fence=97 dono=Member [127.0.0.1]:5802 - 6d3eed4e-9399-4cb0-b061-4091b103dc09
+GRAVADO 4-9 versao=9
+ACQUIRE R3 4-10 fence=107 dono=Member [127.0.0.1]:5801 - 7518622d-2e44-47e6-b7fb-b48be9c511f5
+GRAVADO 4-10 versao=10
