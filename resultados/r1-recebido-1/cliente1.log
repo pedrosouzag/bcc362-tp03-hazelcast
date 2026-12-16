@@ -1,0 +1,34 @@
+CLIENTE id=1 pedidos=10 espera=150..150ms semente=362
+ENVIO 1-1 1
+COMMITTED cliente=1 request_id=1-1 resposta_ms=2967
+FIM 1-1 1797429177355
+ENVIO 1-2 1
+COMMITTED cliente=1 request_id=1-2 resposta_ms=12
+FIM 1-2 1797429177537
+ENVIO 1-3 1
+COMMITTED cliente=1 request_id=1-3 resposta_ms=9
+FIM 1-3 1797429177705
+ENVIO 1-4 1
+COMMITTED cliente=1 request_id=1-4 resposta_ms=13
+FIM 1-4 1797429177881
+ENVIO 1-5 1
+DESCONHECIDO 1-5 java.io.IOException: Pedido 1-5 sem confirmacao valida: null
+ENVIO 1-5 2
+COMMITTED cliente=1 request_id=1-5 resposta_ms=1341
+FIM 1-5 1797429179381
+ENVIO 1-6 1
+COMMITTED cliente=1 request_id=1-6 resposta_ms=8
+FIM 1-6 1797429179553
+ENVIO 1-7 1
+COMMITTED cliente=1 request_id=1-7 resposta_ms=7
+FIM 1-7 1797429179725
+ENVIO 1-8 1
+COMMITTED cliente=1 request_id=1-8 resposta_ms=9
+FIM 1-8 1797429179899
+ENVIO 1-9 1
+COMMITTED cliente=1 request_id=1-9 resposta_ms=9
+FIM 1-9 1797429180072
+ENVIO 1-10 1
+COMMITTED cliente=1 request_id=1-10 resposta_ms=10
+FIM 1-10 1797429180248
+CLIENTE_CONCLUIDO id=1 pedidos=10

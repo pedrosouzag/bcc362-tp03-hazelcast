@@ -1,0 +1,59 @@
+PRONTO
+PING 3 true
+ESTADO R1 5 5801 null
+FIM_ESTADO
+APLICADO R1 2-1 versao=1 copia=false
+APLICADO R1 4-1 versao=2 copia=false
+APLICADO R1 5-1 versao=3 copia=false
+APLICADO R1 1-1 versao=4 copia=false
+APLICADO R1 3-1 versao=5 copia=false
+APLICADO R1 2-2 versao=6 copia=false
+APLICADO R1 4-2 versao=7 copia=false
+APLICADO R1 5-2 versao=8 copia=false
+APLICADO R1 1-2 versao=9 copia=false
+APLICADO R1 3-2 versao=10 copia=false
+APLICADO R1 2-3 versao=11 copia=false
+APLICADO R1 4-3 versao=12 copia=false
+APLICADO R1 5-3 versao=13 copia=false
+APLICADO R1 1-3 versao=14 copia=false
+APLICADO R1 3-3 versao=15 copia=false
+APLICADO R1 2-4 versao=16 copia=false
+APLICADO R1 4-4 versao=17 copia=false
+APLICADO R1 5-4 versao=18 copia=false
+APLICADO R1 1-4 versao=19 copia=false
+APLICADO R1 3-4 versao=20 copia=false
+APLICADO R1 2-5 versao=21 copia=false
+APLICADO R1 4-5 versao=22 copia=false
+APLICADO R1 1-5 versao=23 copia=false
+APLICADO R1 5-5 versao=24 copia=false
+APLICADO R1 3-5 versao=25 copia=false
+APLICADO R1 2-6 versao=26 copia=false
+APLICADO R1 4-6 versao=27 copia=false
+APLICADO R1 1-6 versao=28 copia=false
+APLICADO R1 5-6 versao=29 copia=false
+APLICADO R1 3-6 versao=30 copia=false
+APLICADO R1 2-7 versao=31 copia=false
+APLICADO R1 4-7 versao=32 copia=false
+APLICADO R1 1-7 versao=33 copia=false
+APLICADO R1 5-7 versao=34 copia=false
+APLICADO R1 3-7 versao=35 copia=false
+APLICADO R1 2-8 versao=36 copia=false
+APLICADO R1 4-8 versao=37 copia=false
+APLICADO R1 1-8 versao=38 copia=false
+APLICADO R1 3-8 versao=39 copia=false
+APLICADO R1 5-8 versao=40 copia=false
+APLICADO R1 2-9 versao=41 copia=false
+APLICADO R1 4-9 versao=42 copia=false
+APLICADO R1 1-9 versao=43 copia=false
+APLICADO R1 5-9 versao=44 copia=false
+APLICADO R1 3-9 versao=45 copia=false
+APLICADO R1 2-10 versao=46 copia=false
+APLICADO R1 4-10 versao=47 copia=false
+APLICADO R1 1-10 versao=48 copia=false
+APLICADO R1 5-10 versao=49 copia=false
+APLICADO R1 3-10 versao=50 copia=false
+ESTADO R1 5 5803 2-1,4-1,5-1,1-1,3-1,2-2,4-2,5-2,1-2,3-2,2-3,4-3,5-3,1-3,3-3,2-4,4-4,5-4,1-4,3-4,2-5,4-5,1-5,5-5,3-5,2-6,4-6,1-6,5-6,3-6,2-7,4-7,1-7,5-7,3-7,2-8,4-8,1-8,3-8,5-8,2-9,4-9,1-9,5-9,3-9,2-10,4-10,1-10,5-10,3-10,
+FIM_ESTADO
+PING 3 true
+ESTADO R1 5 5801 2-1,4-1,5-1,1-1,3-1,2-2,4-2,5-2,1-2,3-2,2-3,4-3,5-3,1-3,3-3,2-4,4-4,5-4,1-4,3-4,2-5,4-5,1-5,5-5,3-5,2-6,4-6,1-6,5-6,3-6,2-7,4-7,1-7,5-7,3-7,2-8,4-8,1-8,3-8,5-8,2-9,4-9,1-9,5-9,3-9,2-10,4-10,1-10,5-10,3-10,
+FIM_ESTADO

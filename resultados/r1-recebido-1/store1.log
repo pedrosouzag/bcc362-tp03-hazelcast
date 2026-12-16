@@ -1,0 +1,27 @@
+PRONTO
+PING 3 true
+ESTADO R1 5 5801 null
+FIM_ESTADO
+ARMADO
+APLICADO R1 4-1 versao=1 copia=false
+APLICADO R1 1-1 versao=2 copia=false
+APLICADO R1 3-1 versao=3 copia=false
+APLICADO R1 2-1 versao=4 copia=false
+APLICADO R1 5-1 versao=5 copia=false
+APLICADO R1 4-2 versao=6 copia=false
+APLICADO R1 1-2 versao=7 copia=false
+APLICADO R1 3-2 versao=8 copia=false
+APLICADO R1 2-2 versao=9 copia=false
+APLICADO R1 5-2 versao=10 copia=false
+APLICADO R1 4-3 versao=11 copia=false
+APLICADO R1 1-3 versao=12 copia=false
+APLICADO R1 3-3 versao=13 copia=false
+APLICADO R1 2-3 versao=14 copia=false
+APLICADO R1 5-3 versao=15 copia=false
+APLICADO R1 4-4 versao=16 copia=false
+APLICADO R1 1-4 versao=17 copia=false
+APLICADO R1 3-4 versao=18 copia=false
+APLICADO R1 2-4 versao=19 copia=false
+APLICADO R1 5-4 versao=20 copia=false
+APLICADO R1 4-5 versao=21 copia=false
+QUEDA recebido 1-5 1797429178045

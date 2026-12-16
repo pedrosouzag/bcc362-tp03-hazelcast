@@ -1,0 +1,34 @@
+CLIENTE id=3 pedidos=10 espera=150..150ms semente=362
+ENVIO 3-1 1
+DESCONHECIDO 3-1 java.net.SocketTimeoutException: Read timed out
+ENVIO 3-1 2
+COMMITTED cliente=3 request_id=3-1 resposta_ms=5053
+FIM 3-1 1797429274616
+ENVIO 3-2 1
+COMMITTED cliente=3 request_id=3-2 resposta_ms=14
+FIM 3-2 1797429274795
+ENVIO 3-3 1
+COMMITTED cliente=3 request_id=3-3 resposta_ms=36
+FIM 3-3 1797429274987
+ENVIO 3-4 1
+COMMITTED cliente=3 request_id=3-4 resposta_ms=14
+FIM 3-4 1797429275154
+ENVIO 3-5 1
+COMMITTED cliente=3 request_id=3-5 resposta_ms=1623
+FIM 3-5 1797429276932
+ENVIO 3-6 1
+COMMITTED cliente=3 request_id=3-6 resposta_ms=14
+FIM 3-6 1797429277108
+ENVIO 3-7 1
+COMMITTED cliente=3 request_id=3-7 resposta_ms=23
+FIM 3-7 1797429277295
+ENVIO 3-8 1
+COMMITTED cliente=3 request_id=3-8 resposta_ms=13
+FIM 3-8 1797429277472
+ENVIO 3-9 1
+COMMITTED cliente=3 request_id=3-9 resposta_ms=14
+FIM 3-9 1797429277641
+ENVIO 3-10 1
+COMMITTED cliente=3 request_id=3-10 resposta_ms=13
+FIM 3-10 1797429277814
+CLIENTE_CONCLUIDO id=3 pedidos=10

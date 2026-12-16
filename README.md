@@ -60,3 +60,11 @@ A mediana e o p95 usam o tempo até a confirmação, incluindo reenvios. O p95 u
 - [Backups e leituras locais no Hazelcast 5.4](https://docs.hazelcast.com/hazelcast/5.4/data-structures/backing-up-maps)
 - [EntryProcessor no Hazelcast 5.4](https://docs.hazelcast.com/hazelcast/5.4/computing/entry-processor)
 - [Interface EntryProcessor da versão usada](https://github.com/hazelcast/hazelcast/blob/v5.4.0/hazelcast/src/main/java/com/hazelcast/map/EntryProcessor.java)
+
+## Resultados e seminário
+
+Nas 12 rodadas com um recurso houve 600 confirmações, 48 reenvios e nenhum efeito duplicado ou confirmado ausente no histórico final. Na primeira rodada de propagação, o dono registrou 1-5 na posição 21. A queda do backup impediu a confirmação inicial. O reenvio recuperou a posição 21. Houve cinco reenvios até na referência sem falha. A carga inclui a abertura das sessões e não separa aquecimento.
+
+Na rodada adicional com três recursos foram 17, 17 e 16 pedidos. Essa rodada inclui os ajustes finais de validação do cliente e o aviso de tentativas esgotadas. Nas 12 anteriores, nenhum cliente esgotou as tentativas.
+
+Consulte a [tabela por rodada](resumo.csv), os [logs](resultados), a [apresentação em PDF](docs/APRESENTACAO.pdf) e o [arquivo editável em Marp](docs/APRESENTACAO.md).

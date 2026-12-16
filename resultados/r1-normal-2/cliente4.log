@@ -1,0 +1,32 @@
+CLIENTE id=4 pedidos=10 espera=150..150ms semente=362
+ENVIO 4-1 1
+COMMITTED cliente=4 request_id=4-1 resposta_ms=2613
+FIM 4-1 1797429251239
+ENVIO 4-2 1
+COMMITTED cliente=4 request_id=4-2 resposta_ms=16
+FIM 4-2 1797429251429
+ENVIO 4-3 1
+COMMITTED cliente=4 request_id=4-3 resposta_ms=25
+FIM 4-3 1797429251611
+ENVIO 4-4 1
+COMMITTED cliente=4 request_id=4-4 resposta_ms=12
+FIM 4-4 1797429251789
+ENVIO 4-5 1
+COMMITTED cliente=4 request_id=4-5 resposta_ms=12
+FIM 4-5 1797429251959
+ENVIO 4-6 1
+COMMITTED cliente=4 request_id=4-6 resposta_ms=16
+FIM 4-6 1797429252138
+ENVIO 4-7 1
+COMMITTED cliente=4 request_id=4-7 resposta_ms=14
+FIM 4-7 1797429252311
+ENVIO 4-8 1
+COMMITTED cliente=4 request_id=4-8 resposta_ms=17
+FIM 4-8 1797429252489
+ENVIO 4-9 1
+COMMITTED cliente=4 request_id=4-9 resposta_ms=13
+FIM 4-9 1797429252656
+ENVIO 4-10 1
+COMMITTED cliente=4 request_id=4-10 resposta_ms=11
+FIM 4-10 1797429252830
+CLIENTE_CONCLUIDO id=4 pedidos=10
