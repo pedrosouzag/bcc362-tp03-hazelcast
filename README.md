@@ -1,0 +1,62 @@
+# BCC362 • TP3 • Replicação com Hazelcast
+
+O cliente pede uma escrita. O Sync decide quem entra. O Store guarda o histórico de cada R em memória e replica a entrada. A pergunta do teste é o que acontece se um processo cair depois que recebeu o pedido e o cliente ainda não souber o resultado.
+
+Seguimos a trilha B3 e a família F2 do [enunciado do TP3](https://docs.google.com/document/d/1brJz4eT_OHCYH1qLgmwieLMsXmCMrIEnNvxXAHxNSf4/edit). O texto pede um R. Como o professor pediu mais recursos no TP2, a quantidade continua configurável. Cada R tem seu próprio lock e seu próprio histórico.
+
+## Como executar
+
+Testado no Windows com Amazon Corretto 21.0.13, Python 3.12.10 e Hazelcast 5.4.0. Java e javac devem estar no PATH. O Python só usa a biblioteca padrão. O JAR veio do [TP2](https://github.com/pedrosouzag/bcc362-tp02-hazelcast). A soma SHA-256 está em lib. Consulte a [licença desta versão](https://github.com/hazelcast/hazelcast/blob/v5.4.0/LICENSE). O teste usa a distribuição comunitária sem chave Enterprise.
+
+Na raiz do projeto, com as portas 5701–5705, 5801–5803 e 6001–6005 livres, execute uma linha por vez.
+
+```sh
+javac -encoding UTF-8 -cp "lib/*" -d bin src/*.java
+python testar.py
+python executar.py 1 3 normal recebido propagacao ocioso
+python verificar.py rodadas
+```
+
+O primeiro número é a quantidade de recursos. O segundo é o número de repetições de cada cenário. Para testar três recursos em uma rodada sem falha, use `python executar.py 3 1 normal`. Execute uma bateria por vez. O script cria uma pasta por rodada e recusa sobrescrever resultados. Renomeie a pasta rodadas antes de repetir a mesma bateria. Para conferir os dados já coletados, use `python verificar.py resultados`.
+
+## Caminho do pedido 1-5
+
+1. O cliente 1 envia `WRITE 1-5` ao Sync 1 pela porta 6001. Cada um dos cinco clientes envia dez pedidos com 150 ms de intervalo. Cliente.java também aceita de 10 a 50.
+2. O Sync calcula o número de R pelo resto da divisão de cliente + sequência − 2 pelo total de recursos, mais um. Com três recursos, 1-5 vai para R2. Toda tentativa usa a mesma chave.
+3. Os cinco processos do Sync formam um cluster com cinco membros CP. O Sync obtém o FencedLock de R e registra o token. Libera o lock em finally, inclusive se a escrita falhar.
+4. Cada Sync é também um cliente do outro cluster, o Store. O cliente Hazelcast conhece três endereços e usa a tabela de partições para localizar o dono da chave. Quem recebe o pedido no socket do Sync não precisa saber qual Store é o dono.
+5. O dono executa Atualizacao.process na thread da partição. A entrada é uma sequência de IDs separados por vírgula. O contador é o tamanho dessa sequência. A posição de cada ID é sua versão. Se 1-5 já ocupa a posição 21, o método devolve 21. Caso contrário, acrescenta o ID e grava a entrada inteira. Busca e alteração fazem parte da mesma operação. A busca linear basta para os 50 pedidos.
+6. O backup executa a mesma regra. O Sync só envia `COMMITTED 1-5` depois que executeOnKey retorna com sucesso e o lock é liberado. O cliente registra a confirmação recebida.
+
+## O que COMMITTED garante
+
+O mapa recursos usa 17 partições no experimento, dois backups síncronos e zero assíncronos. Com três membros estáveis, uma escrita nova envolve o dono e os dois backups. Durante a queda, com só dois membros disponíveis, cabe apenas um backup. A confirmação segue o conjunto de backups que o Hazelcast atribuiu à operação. Ela não exige três processos vivos. Um reenvio que encontra o ID já registrado devolve a versão existente.
+
+A opção `hazelcast.client.operation.fail.on.indeterminate.state=true` faz o cliente do Store sinalizar resultado incerto quando faltam confirmações esperadas. O Sync encerra o socket em caso de erro. Após 4 s sem resposta ou uma falha de comunicação, o cliente espera 300 ms e repete o ID, até oito tentativas. A consulta ao histórico final resolve a dúvida. Não há gravação em disco. Os logs servem para análise e não restauram o mapa.
+
+O FencedLock usa CP. O IMap usa o mecanismo de partições e backups do Hazelcast. Uma partição de rede ou a perda do computador inteiro fica fora do teste. Na família F1, um Sync poderia perder a sessão e voltar a escrever com token antigo. Aqui o Store não valida esse token. Para cobrir F1 seria necessário rejeitar escritas atrasadas no próprio recurso.
+
+## Como provocar as quedas
+
+| Cenário | Ponto de interrupção |
+| --- | --- |
+| normal | Todos os processos seguem até o fim. |
+| ocioso | O script encerra o dono antes de iniciar os clientes. |
+| recebido | O dono interrompe a JVM ao entrar em process para 1-5, antes de ler a entrada. |
+| propagacao | Um dos dois backups interrompe a JVM ao receber 1-5, antes de aplicar a cópia. |
+
+Os dois últimos casos usam Runtime.halt(33) somente na JVM armada pela entrada padrão. O processo que caiu volta na mesma porta depois da carga. O script espera três membros e isClusterSafe em cada um antes de comparar as leituras. Consulta a cada 500 ms, com limite de 100 s para estabilização e 90 s por resposta de controle. PING mede a visão do membro e não garante que toda operação futura terá sucesso.
+
+## Como ler os resultados
+
+Cada pasta contém os logs dos clientes, do Sync e do Store. Em ESTADO aparecem recurso, partição, porta do dono e histórico. As portas dos arquivos store1, store2 e store3 são 5801, 5802 e 5803. O arquivo retorno representa a porta que caiu. Em APLICADO, copia=true identifica quem executou o backup. Com readBackupData habilitado, cada membro pode ler a própria cópia. As três leituras finais confrontam o conteúdo visível pela API, sem inspecionar a memória interna do Hazelcast.
+
+O verificador compara as três leituras e gera pedidos.csv. Se faltar uma leitura ou houver divergência, marca a situação como desconhecida. Caso contrário, conta cada ID no histórico e cruza com os COMMITTED dos clientes. Uma perda é um ID confirmado ausente. Extras são ocorrências além da primeira.
+
+A mediana e o p95 usam o tempo até a confirmação, incluindo reenvios. O p95 usa a posição arredondada para cima. O intervalo sem atendimento vai da última confirmação anterior à queda até a primeira posterior. A recuperação vai da queda até essa primeira confirmação. Sem confirmação anterior, usamos o instante da queda como início dos dois tempos. No cenário ocioso isso inclui iniciar os clientes. Os relógios são do mesmo computador. Esses valores incluem pausas da carga e não isolam o tempo interno de promoção.
+
+## Referências
+
+- [Backups e leituras locais no Hazelcast 5.4](https://docs.hazelcast.com/hazelcast/5.4/data-structures/backing-up-maps)
+- [EntryProcessor no Hazelcast 5.4](https://docs.hazelcast.com/hazelcast/5.4/computing/entry-processor)
+- [Interface EntryProcessor da versão usada](https://github.com/hazelcast/hazelcast/blob/v5.4.0/hazelcast/src/main/java/com/hazelcast/map/EntryProcessor.java)
