@@ -8,7 +8,7 @@ import java.io.InputStreamReader;
 
 public class ClusterStore {
     static final String ENDERECOS = "127.0.0.1:5801,127.0.0.1:5802,127.0.0.1:5803";
-    static final int TOTAL_R = Integer.parseInt(System.getenv().getOrDefault("TOTAL_R", "1"));
+    static final int TOTAL_R = 5;
 
     // Funcao que configura a comunicacao entre os membros
     static Config criar_configuracao(String nome, int porta, String enderecos) {
@@ -47,10 +47,12 @@ public class ClusterStore {
         Config config = criar_configuracao("tp3-store", 5800 + id, ENDERECOS);
         MapConfig mapa = new MapConfig("recursos");
         int sincronos = Integer.parseInt(System.getenv().getOrDefault("SINCRONOS", "2"));
-        int assincronos = Integer.parseInt(System.getenv().getOrDefault("ASSINCRONOS", "0"));
+        if (sincronos != 0 && sincronos != 2) {
+            throw new IllegalArgumentException("Use 0 ou 2 backups sincronos.");
+        }
         mapa.setBackupCount(sincronos);
-        mapa.setAsyncBackupCount(assincronos);
-        System.out.println("BACKUPS " + sincronos + " " + assincronos);
+        mapa.setAsyncBackupCount(0);
+        System.out.println("BACKUPS " + sincronos + " 0");
         mapa.setReadBackupData(true);
         config.addMapConfig(mapa);
 

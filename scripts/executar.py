@@ -74,7 +74,7 @@ def esperar_cluster(nomes):
 
 """Funcao que identifica o dono do recurso do pedido 1-5"""
 def buscar_dono(nomes):
-    recurso = 4 % int(os.environ["TOTAL_R"]) + 1
+    recurso = 5
     for nome in nomes:
         estado = enviar_comando(nome, "estado", "FIM_ESTADO")
         for linha in estado.splitlines():
@@ -159,7 +159,9 @@ def encerrar_processos():
 
 
 if __name__ == "__main__":
-    os.environ["TOTAL_R"] = sys.argv[1]
+    if len(sys.argv) < 4 or sys.argv[1] != "5":
+        sys.exit("Uso: python scripts/executar.py 5 REPETICOES CENARIOS")
+    os.environ.update(PEDIDOS_EM_PAR="0", SINCRONOS="2", INTERROMPER_PAR="0")
     os.environ["CLIENTE_SEMENTE"] = "362"
     for repeticao in range(1, int(sys.argv[2]) + 1):
         for cenario in sys.argv[3:]:
