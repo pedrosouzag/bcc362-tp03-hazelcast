@@ -13,6 +13,11 @@ public class ClusterSync {
     static HazelcastInstance sync;    // cluster dos locks, aqui e membro
     static HazelcastInstance store;   // cluster dos dados, aqui e so cliente
 
+    // conexao com o observador, ele so conta quem esta dentro de cada r
+    static Socket observador;
+    static PrintWriter aviso;
+    static BufferedReader confirmacao;
+
     // so pro teste que para entre as duas escritas
     static final boolean INTERROMPER_PAR = "1".equals(System.getenv("INTERROMPER_PAR"));
     static boolean par_interrompido;
@@ -31,6 +36,7 @@ public class ClusterSync {
         // se faltar a confirmacao de um backup da erro, nao finge que deu certo
         cliente.setProperty("hazelcast.client.operation.fail.on.indeterminate.state", "true");
         store = HazelcastClient.newHazelcastClient(cliente);
+        conectar_observador();
 
         // porta 6001 a 6005, atende um pedido por vez
         try (ServerSocket servidor = new ServerSocket(6000 + id, 10, InetAddress.getByName("127.0.0.1"))) {
@@ -94,8 +100,10 @@ public class ClusterSync {
         var lock = sync.getCPSubsystem().getLock(recurso);
         long senha = lock.lockAndGetFence();    // espera a vez
         try {
+            avisar_observador("BEGIN", recurso, pedido);
             gravar_recurso(pedido, recurso, senha);
         } finally {
+            avisar_observador("END", recurso, pedido);   // avisa antes de soltar
             lock.unlock();                      // solta mesmo se der erro
         }
     }
@@ -112,17 +120,21 @@ public class ClusterSync {
         long senha_primeiro = lock_primeiro.lockAndGetFence();
         try {
             System.out.println("LOCK_PAR " + pedido + " " + primeiro);
+            avisar_observador("BEGIN", primeiro, pedido);
             long senha_segundo = lock_segundo.lockAndGetFence();
             try {
                 System.out.println("LOCK_PAR " + pedido + " " + segundo);
+                avisar_observador("BEGIN", segundo, pedido);
                 // ja tem os dois locks, grava nos dois
                 gravar_recurso(pedido, primeiro, senha_primeiro);
                 interromper_par(pedido, primeiro);
                 gravar_recurso(pedido, segundo, senha_segundo);
             } finally {
+                avisar_observador("END", segundo, pedido);
                 lock_segundo.unlock();
             }
         } finally {
+            avisar_observador("END", primeiro, pedido);
             lock_primeiro.unlock();
         }
     }
@@ -137,6 +149,32 @@ public class ClusterSync {
         // manda a operacao pro dono do r e espera os backups
         int versao = mapa.executeOnKey(recurso, new Atualizacao(pedido, false));
         System.out.println("GRAVADO " + pedido + " versao=" + versao);
+    }
+
+    // funcao que conecta no observador, sem ele o sync funciona normal
+    static void conectar_observador() {
+        if ("0".equals(System.getenv("OBSERVADOR"))) return;
+        try {
+            observador = new Socket("127.0.0.1", Observador.PORTA);
+            aviso = new PrintWriter(observador.getOutputStream(), true);
+            confirmacao = new BufferedReader(new InputStreamReader(observador.getInputStream()));
+            System.out.println("OBSERVADOR_CONECTADO");
+        } catch (IOException erro) {
+            System.out.println("SEM_OBSERVADOR " + erro.getMessage());
+        }
+    }
+
+    // funcao que avisa o observador e espera o ok antes de seguir
+    // esperar o ok garante que o end chega antes de outro sync pegar o lock
+    static void avisar_observador(String evento, String recurso, String pedido) {
+        if (aviso == null) return;
+        try {
+            aviso.println(evento + " " + recurso + " " + pedido);
+            if (confirmacao.readLine() == null) throw new IOException("observador fechou");
+        } catch (IOException erro) {
+            System.out.println("SEM_OBSERVADOR " + erro.getMessage());
+            aviso = null;
+        }
     }
 
     // funcao do teste, para uma vez so entre as duas escritas
