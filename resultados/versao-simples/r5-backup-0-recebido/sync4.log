@@ -1,0 +1,23 @@
+SERVIDOR_PRONTO id=4
+ACQUIRE R4 4-1 fence=8 dono=Member [127.0.0.1]:5803 - c38ca93d-1511-44fb-93f5-51cffb8747aa
+GRAVADO 4-1 versao=1
+ACQUIRE R5 4-2 fence=19 dono=Member [127.0.0.1]:5803 - c38ca93d-1511-44fb-93f5-51cffb8747aa
+GRAVADO 4-2 versao=2
+ACQUIRE R1 4-3 fence=29 dono=Member [127.0.0.1]:5802 - 694dd44e-90a7-45e1-810a-c386eecf105b
+GRAVADO 4-3 versao=3
+ACQUIRE R2 4-4 fence=39 dono=Member [127.0.0.1]:5802 - 694dd44e-90a7-45e1-810a-c386eecf105b
+GRAVADO 4-4 versao=4
+ACQUIRE R3 4-5 fence=49 dono=Member [127.0.0.1]:5803 - c38ca93d-1511-44fb-93f5-51cffb8747aa
+GRAVADO 4-5 versao=5
+ACQUIRE R4 4-6 fence=58 dono=Member [127.0.0.1]:5803 - c38ca93d-1511-44fb-93f5-51cffb8747aa
+ERRO com.hazelcast.spi.exception.TargetDisconnectedException: Exception in ClientConnection{alive=true, connectionId=3, channel=NioChannel{/127.0.0.1:27578->/127.0.0.1:5803}, remoteAddress=[127.0.0.1]:5803, lastReadTime=2026-12-16 17:17:51.363, lastWriteTime=2026-12-16 17:17:51.736, closedTime=never}, thread=hz.hz.client_1.IO.thread-in-0
+ACQUIRE R4 4-6 fence=67 dono=null
+GRAVADO 4-6 versao=1
+ACQUIRE R5 4-7 fence=80 dono=Member [127.0.0.1]:5801 - 8a18d434-741e-41f7-b68c-0467f1bfe485
+GRAVADO 4-7 versao=3
+ACQUIRE R1 4-8 fence=91 dono=Member [127.0.0.1]:5802 - 694dd44e-90a7-45e1-810a-c386eecf105b
+GRAVADO 4-8 versao=8
+ACQUIRE R2 4-9 fence=101 dono=Member [127.0.0.1]:5802 - 694dd44e-90a7-45e1-810a-c386eecf105b
+GRAVADO 4-9 versao=9
+ACQUIRE R3 4-10 fence=108 dono=Member [127.0.0.1]:5801 - 8a18d434-741e-41f7-b68c-0467f1bfe485
+GRAVADO 4-10 versao=5

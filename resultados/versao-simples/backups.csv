@@ -1,0 +1,3 @@
+rodada,confirmados,reenvios,extras,perdas,pendentes,mediana_ms,p95_ms,intervalo_ms,recuperacao_ms
+r5-backup-0-recebido,50,3,0,14,14,9.5,2823,28,18
+r5-backup-2-recebido,50,10,0,0,0,12.0,4534,156,5

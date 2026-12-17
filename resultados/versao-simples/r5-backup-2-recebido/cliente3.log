@@ -1,0 +1,36 @@
+CLIENTE id=3 pedidos=10 espera=150..150ms semente=362
+ENVIO 3-1 1
+DESCONHECIDO 3-1 java.net.SocketTimeoutException: Read timed out
+ENVIO 3-1 2
+COMMITTED cliente=3 request_id=3-1 resposta_ms=4531
+FIM 3-1 1797452292997
+ENVIO 3-2 1
+COMMITTED cliente=3 request_id=3-2 resposta_ms=13
+FIM 3-2 1797452293171
+ENVIO 3-3 1
+COMMITTED cliente=3 request_id=3-3 resposta_ms=16
+FIM 3-3 1797452293346
+ENVIO 3-4 1
+COMMITTED cliente=3 request_id=3-4 resposta_ms=14
+FIM 3-4 1797452293516
+ENVIO 3-5 1
+DESCONHECIDO 3-5 java.io.IOException: Pedido 3-5 sem confirmacao valida: null
+ENVIO 3-5 2
+COMMITTED cliente=3 request_id=3-5 resposta_ms=952
+FIM 3-5 1797452294624
+ENVIO 3-6 1
+COMMITTED cliente=3 request_id=3-6 resposta_ms=8
+FIM 3-6 1797452294789
+ENVIO 3-7 1
+COMMITTED cliente=3 request_id=3-7 resposta_ms=10
+FIM 3-7 1797452294964
+ENVIO 3-8 1
+COMMITTED cliente=3 request_id=3-8 resposta_ms=10
+FIM 3-8 1797452295137
+ENVIO 3-9 1
+COMMITTED cliente=3 request_id=3-9 resposta_ms=3454
+FIM 3-9 1797452298753
+ENVIO 3-10 1
+COMMITTED cliente=3 request_id=3-10 resposta_ms=10
+FIM 3-10 1797452298928
+CLIENTE_CONCLUIDO id=3 pedidos=10

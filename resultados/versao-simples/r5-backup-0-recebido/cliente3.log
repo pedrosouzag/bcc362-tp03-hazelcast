@@ -1,0 +1,34 @@
+CLIENTE id=3 pedidos=10 espera=150..150ms semente=362
+ENVIO 3-1 1
+COMMITTED cliente=3 request_id=3-1 resposta_ms=2812
+FIM 3-1 1797452270677
+ENVIO 3-2 1
+COMMITTED cliente=3 request_id=3-2 resposta_ms=17
+FIM 3-2 1797452270861
+ENVIO 3-3 1
+COMMITTED cliente=3 request_id=3-3 resposta_ms=10
+FIM 3-3 1797452271024
+ENVIO 3-4 1
+COMMITTED cliente=3 request_id=3-4 resposta_ms=10
+FIM 3-4 1797452271196
+ENVIO 3-5 1
+COMMITTED cliente=3 request_id=3-5 resposta_ms=10
+FIM 3-5 1797452271366
+ENVIO 3-6 1
+DESCONHECIDO 3-6 java.io.IOException: Pedido 3-6 sem confirmacao valida: null
+ENVIO 3-6 2
+COMMITTED cliente=3 request_id=3-6 resposta_ms=803
+FIM 3-6 1797452272330
+ENVIO 3-7 1
+COMMITTED cliente=3 request_id=3-7 resposta_ms=6
+FIM 3-7 1797452272500
+ENVIO 3-8 1
+COMMITTED cliente=3 request_id=3-8 resposta_ms=6
+FIM 3-8 1797452272658
+ENVIO 3-9 1
+COMMITTED cliente=3 request_id=3-9 resposta_ms=7
+FIM 3-9 1797452272830
+ENVIO 3-10 1
+COMMITTED cliente=3 request_id=3-10 resposta_ms=4
+FIM 3-10 1797452272985
+CLIENTE_CONCLUIDO id=3 pedidos=10

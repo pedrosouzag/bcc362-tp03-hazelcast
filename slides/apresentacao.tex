@@ -40,12 +40,10 @@
 \renewcommand{\arraystretch}{1.25}
 \tikzset{seta/.style={-{Stealth[length=2.4mm]},line width=1pt,azul},
 rotulo/.style={font=\small,align=center},cab/.style={font=\small\bfseries,text=azul}}
-\title[Replicação com Hazelcast]{Replicação e tolerância a falhas com Hazelcast}
-\subtitle{Acesso concorrente a múltiplos recursos}
+\title[Replicação e tolerância a falhas]{TP3 - Replicação e tolerância a falhas em sistemas distribuídos}
 \author[Pedro, Matheus e David]{Pedro Souza \and Matheus Cardoso \and David Cristian}
-\institute[UFOP]{\normalsize Universidade Federal de Ouro Preto\\[3pt]
-BCC362 -- Sistemas Distribuídos\\[3pt]Prof. Joubert Lima}
-\date[TP3]{Trabalho Prático 3 \\[2pt]\small Trilha B3 -- Falhas no Cluster Store (F2)}
+\institute[UFOP]{\normalsize BCC362 -- Sistemas Distribuídos\\[3pt]Prof. Joubert Lima}
+\date[TP3]{TP03 -- Hazelcast}
 \begin{document}
 
 % 1
@@ -54,44 +52,53 @@ BCC362 -- Sistemas Distribuídos\\[3pt]Prof. Joubert Lima}
 \note{Arquitetura e contrato, 4 minutos. No TP2, um sleep simulava o acesso. Agora o Store registra cada pedido no histórico de um recurso.}
 \end{frame}
 
-\section{Arquitetura}
+\section{Arquitetura e acesso aos recursos}
 % 2
 \begin{frame}{O problema do TP3}
-\begin{itemize}\setlength\itemsep{.32cm}
-\item Clientes concorrentes enviam pedidos para incrementar recursos como $R_1$ e $R_2$.
-\item O Sync precisa liberar uma escrita por vez em cada recurso.
-\item O Store precisa guardar o histórico e manter cópias para lidar com a queda de um servidor.
+\begin{columns}[c,onlytextwidth]
+\begin{column}{.45\textwidth}
+\az{No TP2}\par
+A escrita era simulada com \texttt{sleep}
+\par\vspace{.45cm}
+\az{No TP3}\par
+A escrita é real e fica guardada no \texttt{IMap}
+\par\vspace{.45cm}
+\az{O que precisamos garantir}
+\begin{itemize}
+\item Uma escrita por vez em cada R
+\item Nenhum pedido repetido
+\item Dados salvos se um Store cair
 \end{itemize}
-\vspace{.3cm}
-\begin{block}{Do TP2 para o TP3}
-No TP2, o acesso era um \texttt{sleep}. No TP3, cada pedido grava seu ID no histórico de um recurso no \texttt{IMap}.
-\end{block}
-\note{O TP2 estuda a ordem de entrada na seção crítica. O TP3 estuda como o dado escrito sobrevive à falha e como o cliente descobre se deve reenviar.}
-\end{frame}
-% 3
-\begin{frame}{Pedidos com dois Rs no TP3}
-\begin{columns}[T]
-\begin{column}{.47\textwidth}
-\begin{block}{Dois pedidos em sentidos opostos}
-Sync 1 pede $R_1$ e depois $R_2$.\\[.2cm]
-Sync 2 pede $R_2$ e depois $R_1$.\\[.2cm]
-Se cada um segurar o seu primeiro lock e esperar pelo outro, os dois ficam bloqueados.
-\end{block}
 \end{column}
-\begin{column}{.47\textwidth}
-\begin{block}{Ordem global dos locks}
-\textbf{Os dois pegam $R_1$ antes de $R_2$.}\\[.2cm]
-O Sync grava no \texttt{IMap} com os dois locks em mãos.\\[.2cm]
-Os blocos \texttt{finally} liberam $R_2$ e depois $R_1$.
-\end{block}
+\begin{column}{.52\textwidth}
+\centering
+\begin{tikzpicture}[font=\small,x=1cm,y=1cm]
+\fill[teal] (0,4.1) rectangle (6.9,4.72);
+\node[text=white,font=\small\bfseries] at (3.45,4.41) {\texttt{IMap} \ recursos};
+\fill[ice] (0,3.55) rectangle (6.9,4.1);
+\node[font=\small\bfseries] at (.85,3.82) {Recurso};
+\node[font=\small\bfseries] at (4.3,3.82) {Pedidos já gravados};
+\foreach \i/\a/\b/\c in {1/1-1/5-2/4-3,2/2-1/1-2/5-3,3/3-1/2-2/1-3,4/4-1/3-2/2-3,5/5-1/4-2/3-3}{
+\pgfmathsetmacro{\y}{3.83-.58*\i}
+\node[font=\small\bfseries,text=teal] at (.85,\y) {$R_{\i}$};
+\foreach \x/\v in {2.6/\a,3.85/\b,5.1/\c}
+\node[draw=teal,fill=pale,rounded corners=2pt,minimum width=1.05cm,minimum height=.42cm,inner sep=1pt] at (\x,\y) {\v};
+\node at (6.2,\y) {\ldots};}
+\draw[teal,thick] (0,.62) rectangle (6.9,4.72);
+\draw[teal] (1.7,.62)--(1.7,4.1);
+\foreach \x/\n in {1.05/1,3.45/2,5.85/3}{
+\draw[seta] (\x,.6)--(\x,-.02);
+\node[fill=navy,text=white,minimum width=2.1cm,minimum height=.55cm] at (\x,-.33) {Store \n};}
+\end{tikzpicture}
+\legenda{Cada Store guarda uma cópia dos cinco Rs}
 \end{column}
 \end{columns}
-\legenda{Em sete rodadas com pedidos em par, 350 pedidos terminaram e produziram 700 incrementos, um por chave solicitada.}
-\note{A extensão pede dois recursos no mesmo pedido. O código usa a ordem global mesmo quando o cliente envia R2 R1. O Sync mantém ambos os locks durante as duas escritas reais. A ordem numérica também vale para R10.}
+\note{O IMap é uma tabela com uma linha por recurso. Escrever em um R significa acrescentar o ID do pedido na linha dele. O ID tem o formato cliente-sequência, então 5-2 é o segundo pedido do cliente 5. Com três membros ativos, cada linha tem um dono e dois backups. Um pedido também pode usar dois Rs, como propunha a extensão do TP2.}
 \end{frame}
-% 4
+
+% 3
 \begin{frame}{Arquitetura do TP3}
-Cada cliente envia pedidos ao seu Sync na carga principal. O pedido indica uma chave ou um par de chaves. \az{Qualquer Sync pode acessar qualquer um dos cinco recursos.}
+Cada cliente envia pedidos ao seu Sync\par\az{Qualquer Sync pode acessar qualquer um dos cinco Rs}
 \begin{center}
 \begin{tikzpicture}[font=\small,x=2.22cm]
 \node[anchor=east,cab] at (-.55,4.3) {Clientes};
@@ -109,35 +116,137 @@ Cada cliente envia pedidos ao seu Sync na carga principal. O pedido indica uma c
 \node at (2,.35) {Store 1 \qquad Store 2 \qquad Store 3};
 \end{tikzpicture}
 \end{center}
-\small Cada R tem seu próprio lock e histórico. O Store distribui as chaves e suas cópias entre três processos.
-\note{Mostrar os 13 processos. As portas 6001 a 6005 recebem os pedidos TCP. Os cinco membros CP se comunicam pelas portas 5701 a 5705. Cada Sync conhece os três endereços do Store. As setas terminam no mapa inteiro. Na carga com dez clientes, dois clientes compartilham cada Sync.}
+\small Um lock e um histórico por R \qquad Três processos no Store
+\note{Mostrar os 13 processos. As portas 6001 a 6005 recebem os pedidos TCP. Os cinco membros CP se comunicam pelas portas 5701 a 5705. Cada Sync conhece os três endereços do Store. As setas terminam no mapa inteiro.}
 \end{frame}
 
-% 5
-\begin{frame}{Quem guarda cada recurso no \texttt{IMap}?}
-Cada linha representa um R. O \az{dono} executa a escrita e os outros dois membros guardam cópias. O Hazelcast localiza o dono pela partição da chave.
+\section{Replicação e confirmação}
+% 4
+\begin{frame}{Onde fica cada R e suas cópias?}
+Cada R tem um \az{dono}, que recebe a escrita, e dois \textbf{backups}, que guardam cópias
 \begin{center}
-\begin{tikzpicture}[font=\small,x=1cm,y=.72cm]
-\foreach \x/\nome in {0/Recurso,2.35/Partição,5.18/Store 1,8.25/Store 2,11.32/Store 3}
-\node[cab] at (\x,5.62) {\nome};
-\foreach \i/\p/\d in {1/5/2,2/9/3,3/11/3,4/8/1,5/11/3}{
+\begin{tikzpicture}[font=\small,x=1cm,y=.53cm]
+\foreach \x/\n in {3.6/1,7.2/2,10.8/3}
+\node[fill=navy,text=white,font=\small\bfseries,minimum width=3.3cm,minimum height=.5cm] at (\x,6.1) {Store \n};
+\foreach \i/\d in {1/2,2/3,3/3,4/1,5/3}{
 \pgfmathtruncatemacro{\y}{6-\i}
-\node at (0,\y) {$R_{\i}$};
-\node at (2.35,\y) {\p};
-\foreach \x/\n in {5.18/1,8.25/2,11.32/3}{
+\node[font=\bfseries,text=teal] at (.9,\y) {$R_{\i}$};
+\foreach \x/\n in {3.6/1,7.2/2,10.8/3}{
 \ifnum\n=\d
-\node[fill=azul,text=white,minimum width=2.87cm,minimum height=.62cm] at (\x,\y) {\textbf{Dono}};
+\node[fill=teal,text=white,minimum width=3.3cm,minimum height=.46cm,inner sep=0pt] at (\x,\y) {\strut\textbf{Dono}};
 \else
-\node[fill=azul!8,minimum width=2.87cm,minimum height=.62cm] at (\x,\y) {Cópia};
+\node[fill=pale,text=muted,minimum width=3.3cm,minimum height=.46cm,inner sep=0pt] at (\x,\y) {\strut Backup};
 \fi}}
 \end{tikzpicture}
 \end{center}
-\small $R_3$ e $R_5$ estão na mesma partição, mas têm locks e históricos próprios. O \id{FencedLock} usa o subsistema CP. O \id{IMap} depende dos backups do Store.
-\note{Replicação, 5 minutos. Ler a matriz por linha. Temos cinco chaves, cada uma com um dono e dois backups. O mapa tem 17 partições. A distribuição de donos pode mudar. Fonte em resultados/cinco-r/r5-normal-1/store1.log.}
+\begin{block}{E se o Store 3 cair?}
+$R_2$, $R_3$ e $R_5$ ficam sem dono \quad Um backup de cada um assume com os dados já copiados
+\end{block}
+\legenda{Cada R cai em uma das 17 partições do \texttt{IMap} e o dono da partição é o dono do R\\O lock usa o CP Subsystem \quad O \texttt{IMap} usa dono e backups}
+\note{Replicação, 5 minutos. Ler a matriz por linha. O mapa tem 17 partições e o dono pertence à partição. Nesta rodada, R1 caiu na partição 5, R2 na 9, R4 na 8 e R3 e R5 na 11. R3 e R5 compartilham a partição, mas têm locks e históricos separados. A distribuição pode mudar em outra rodada. O CP Subsystem controla o lock e o Store replica o IMap. Fonte em resultados/cinco-r/r5-normal-1/store1.log.}
 \end{frame}
 
-\section{Replicação}
+% 5
+\begin{frame}{Como evitamos pedidos repetidos?}
+Antes de gravar, o Store procura o pedido na lista do R
+\begin{center}
+\begin{tikzpicture}[font=\small,x=1cm,y=1cm,
+it/.style={draw=teal,fill=pale,minimum width=1.05cm,minimum height=.62cm},
+nv/.style={fill=teal,text=white,font=\small\bfseries,minimum width=1.05cm,minimum height=.62cm},
+pd/.style={fill=navy,text=white,minimum width=1.9cm,minimum height=.72cm}]
+\foreach \y/\tit in {2.75/{1ª vez: o pedido não está na lista},.35/{Reenvio: o pedido já está na lista}}
+\node[cab,anchor=west] at (-.95,\y+.85) {\tit};
+\foreach \y in {2.75,.35}{
+\node[pd] (p) at (0,\y) {Pedido 1-5};
+\draw[seta] (p.east)--(2.15,\y);
+\node[font=\bfseries] at (2.55,\y) {$R_5$};
+\foreach \x/\v in {3.55/5-1,4.65/4-2,5.75/3-3,6.85/2-4}
+\node[it] at (\x,\y) {\v};
+\node[nv] at (7.95,\y) {1-5};}
+\node[anchor=west,align=left] at (8.85,2.75) {\ok{Grava no fim}\\Total: 5 pedidos};
+\node[anchor=west,align=left] at (8.85,.35) {\perda{Não grava de novo}\\Total continua 5};
+\end{tikzpicture}
+\end{center}
+\begin{block}{Como ler o número do pedido}
+\textbf{1-5} é o pedido 5 do cliente 1 \quad O reenvio usa sempre o mesmo número
+\end{block}
+\note{Nos dois casos o cliente recebe a confirmação. Conferir e gravar acontecem em uma única operação no dono do R. No código, quem faz isso é o EntryProcessor da classe Atualizacao. Os IDs são os cinco primeiros de R5 na primeira rodada com falha de propagação, em retorno.final.}
+\end{frame}
+
 % 6
+\begin{frame}{Quando o Sync responde \texttt{COMMITTED}?}
+Só depois que o dono e os backups ativos gravaram o pedido
+\begin{center}
+\begin{tikzpicture}[font=\small,x=1cm,y=1cm,
+cx/.style={fill=navy,text=white,minimum width=1.8cm,minimum height=1.9cm,font=\small\bfseries},
+bk/.style={draw=teal,fill=white,minimum width=1.7cm,minimum height=.66cm}]
+\draw[teal,thick,fill=pale,rounded corners=3pt] (8.15,-1.3) rectangle (13.5,1.65);
+\node[cab] at (10.82,1.35) {Cluster Store};
+\node[cx] (c) at (0,0) {\strut Cliente};
+\node[cx] (s) at (4.55,0) {\strut Sync};
+\node[fill=teal,text=white,font=\small\bfseries,minimum width=1.5cm,minimum height=.8cm] (d) at (9.2,0) {Dono};
+\node[bk] (b1) at (12.4,.58) {Backup};
+\node[bk] (b2) at (12.4,-.72) {Backup};
+\draw[seta] ([yshift=.5cm]c.east)--node[above]{\textbf{1} pede a escrita}([yshift=.5cm]s.west);
+\draw[seta] ([yshift=.5cm]s.east)--node[above]{\textbf{2} pega o lock}node[below]{e envia}(8.15,.5);
+\draw[seta] (d)--node[above,sloped]{\textbf{3} copia}(b1.west);
+\draw[seta] (d)--(b2.west);
+\draw[seta,navy] (8.15,-.6)--node[below]{\textbf{4} confirma}([yshift=-.6cm]s.east);
+\draw[seta,navy] ([yshift=-.6cm]s.west)--node[below,align=center]{\textbf{5} solta o lock e\\envia \texttt{COMMITTED}}([yshift=-.6cm]c.east);
+\end{tikzpicture}
+\end{center}
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Situação & Espera gravar em & Cópias do pedido\\
+\midrule
+Três Stores ativos & Dono e dois backups & 3\\
+Um Store caiu & Dono e um backup & 2\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Em pedidos com dois Rs, o Sync confirma só depois das duas escritas. O desenho mostra a visão lógica de uma escrita nova. As confirmações dos backups podem chegar em outra ordem e o cliente Hazelcast dentro do Sync controla as que faltam. Se um backup cair durante a escrita, o resultado fica indeterminado, o Sync não envia COMMITTED e o cliente reenvia o mesmo ID. Tudo fica em memória.}
+\end{frame}
+
+\section{Pedidos com dois recursos}
+% 7
+\begin{frame}{Pedidos com dois Rs no TP3}
+Sync 1 pede $R_1$ e $R_2$ \quad Sync 2 pede $R_2$ e $R_1$
+\begin{center}
+\begin{tikzpicture}[font=\small,x=1cm,y=1cm,
+sy/.style={fill=navy,text=white,minimum width=1.5cm,minimum height=.72cm},
+lk/.style={draw=teal,very thick,fill=pale,circle,minimum size=.95cm,inner sep=0pt},
+tem/.style={-{Stealth[length=2.4mm]},line width=1.3pt,teal},
+quer/.style={-{Stealth[length=2.4mm]},line width=1.3pt,rust,dashed}]
+% sem ordem
+\node[font=\bfseries,text=rust] at (2.3,3.6) {\strut Sem ordem};
+\node[sy] (a1) at (0,2.75) {Sync 1};
+\node[lk] (r2) at (4.6,2.75) {$R_2$};
+\node[lk] (r1) at (0,.45) {$R_1$};
+\node[sy] (a2) at (4.6,.45) {Sync 2};
+\draw[tem] (a1)--node[left]{pegou}(r1);
+\draw[quer] (a1)--node[above]{espera}(r2);
+\draw[tem] (a2)--node[right]{pegou}(r2);
+\draw[quer] (a2)--node[below]{espera}(r1);
+\node[font=\bfseries,text=rust] at (2.3,-.45) {\strut Deadlock: ninguém termina};
+\draw[muted!40] (6.4,3.8)--(6.4,-.6);
+% com ordem
+\node[font=\bfseries,text=teal] at (10.3,3.6) {\strut Menor número primeiro};
+\node[sy] (b1) at (8.3,2.75) {Sync 1};
+\node[lk] (q2) at (12.3,2.75) {$R_2$};
+\node[lk] (q1) at (8.3,.45) {$R_1$};
+\node[sy] (b2) at (12.3,.45) {Sync 2};
+\draw[tem] (b1)--node[left]{1º pegou}(q1);
+\draw[tem] (b1)--node[above]{2º pegou}(q2);
+\draw[quer] (b2)--node[below]{espera}(q1);
+\node[font=\bfseries,text=teal] at (10.3,-.45) {\strut Sync 1 termina e libera o Sync 2};
+\end{tikzpicture}
+\end{center}
+\legenda{Dois testes com pares tiveram 100 confirmações e 200 incrementos}
+\note{Na esquerda, cada Sync segura um lock e espera o outro. Na direita, os dois tentam R1 primeiro. O Sync 2 espera sem segurar R2, então o Sync 1 consegue pegar os dois, gravar e liberar. O código usa essa ordem mesmo quando o cliente envia R2 R1.}
+\end{frame}
+
+% 8
 \begin{frame}[fragile]{O código que evita deadlock entre dois Rs}
 \begin{lstlisting}
 String primeiro = "R" + Math.min(numero_a, numero_b);
@@ -155,50 +264,11 @@ try {
     lock_primeiro.unlock();
 }
 \end{lstlisting}
-\small Cada escrita chama \texttt{executeOnKey} no \texttt{IMap}. A ordem crescente impede a espera circular.
+\small Cada escrita usa \texttt{executeOnKey} \quad A ordem dos locks evita deadlock
 \note{Trecho simplificado do método escrever\_par. Foram omitidos logs e a interrupção usada no teste. Em cada chave, EntryProcessor verifica o ID e atualiza o histórico em uma única operação. O pedido usa duas operações no Store e pode ficar parcial até o reenvio.}
 \end{frame}
-% 7
-\begin{frame}{Como o \texttt{EntryProcessor} evita duplicações?}
-Um pedido tem o formato \id{cliente-sequência}. O tamanho do histórico é o contador de R. A posição indica a versão.
-\begin{center}
-\begin{tabular}{@{}c@{\qquad}ccccc@{\qquad}r@{}}
-\toprule
-&\multicolumn{5}{c}{Primeiros cinco IDs de cada histórico}&\\
-\cmidrule(lr){2-6}
-Recurso & 1º & 2º & 3º & 4º & 5º & Total final\\
-\midrule
-$R_1$&1-1&5-2&4-3&3-4&2-5&10\\
-$R_2$&2-1&1-2&5-3&4-4&3-5&10\\
-$R_3$&3-1&2-2&1-3&5-4&4-5&10\\
-$R_4$&4-1&3-2&2-3&1-4&5-5&10\\
-$R_5$&5-1&4-2&3-3&2-4&\az{1-5}&10\\
-\bottomrule
-\end{tabular}
-\end{center}
-\small O \id{EntryProcessor} verifica e atualiza a chave em uma operação atômica. Se \id{1-5} voltar para $R_5$, ele devolve a posição 5 sem acrescentar outro ID.
-\note{Os primeiros cinco IDs de cada chave vêm do arquivo retorno.final da primeira rodada com falha de propagação. Comparar com a matriz de pedidos por cliente. A ordem do histórico depende da execução.}
-\end{frame}
 
-\section{Replicação e falhas}
-% 8
-\begin{frame}{Quando o Sync responde \texttt{COMMITTED}?}
-\begin{center}
-\begin{tikzpicture}[font=\small]
-\foreach \x/\nome in {0/Cliente,5.75/Sync,11.5/Store}{
-\node[cab] at (\x,4.65) {\nome};
-\draw[cinza!45,dashed] (\x,4.31)--(\x,.04);}
-\draw[seta] (0,3.93)--node[above]{1. Pede a escrita}(5.75,3.93);
-\draw[seta] (5.75,3.05)--node[above]{2. Obtém o lock e envia o ID}(11.5,3.05);
-\node[fill=pale,minimum height=.68cm,minimum width=5.7cm] at (8.65,2.39) {Dono e dois backups gravam o ID};
-\draw[seta,navy] (11.5,1.48)--node[above]{3. Confirma a escrita}(5.75,1.48);
-\draw[seta,navy] (5.75,.39)--node[above,align=center]{4. Libera o lock e envia\\\texttt{COMMITTED}}(0,.39);
-\end{tikzpicture}
-\end{center}
-\small Com os três membros ativos, uma escrita nova espera dois backups síncronos. Se um membro cair, só cabe uma cópia além do dono. Nos pedidos em par, o Sync confirma após as duas escritas. Os dados ficam em memória.
-\note{Visão lógica de uma escrita nova. O Store representa o dono e os backups em conjunto. As respostas podem chegar em outra ordem. O cliente Hazelcast controla as confirmações esperadas. Com dois membros ativos, cabe um backup. Sem a confirmação esperada, o resultado pode ficar indeterminado. A escrita fica em memória.}
-\end{frame}
-
+\section{Demonstração de falhas}
 % 9
 \begin{frame}[fragile]{Log da execução sem queda}
 \az{Cliente 1 \quad Primeiro pedido para $R_1$}
@@ -213,7 +283,7 @@ COMMITTED cliente=1 request_id=1-1 resposta_ms=5522
 APLICADO R1 1-1 versao=1 copia=false
 REPETIDO 1-1 1
 \end{lstlisting}
-\small Mesmo sem queda, o tempo de espera de 4 s expirou. O cliente repetiu o ID e o Store manteve a versão 1. Os Stores 1 e 3 registraram a mesma versão como cópia.
+\small O cliente esperou 4 s e reenviou o ID\par O Store manteve a versão 1
 \note{Fonte em resultados/cinco-r/r5-normal-1. No cliente, mostrar as duas tentativas. No Sync, os tokens 6 e 19 indicam aquisições diferentes, mas a versão continua 1. A carga inclui a abertura de sessões.}
 \end{frame}
 
@@ -222,20 +292,40 @@ REPETIDO 1-1 1
 \begin{enumerate}
 \setlength\itemsep{.28cm}
 \item \az{Antes da carga}\\
-Encerramos o dono de $R_5$ antes de iniciar os cinco clientes.
+O dono de $R_5$ cai antes dos pedidos (outro Store assume e nenhum pedido se perde)
 \item \az{Ao receber o pedido}\\
-O dono de $R_5$ recebe \id{1-5} e para antes de gravar o ID.
+O dono de $R_5$ recebe \id{1-5} e cai antes de gravar
 \item \az{Durante a replicação}\\
-O dono registra \id{1-5}. Um backup cai antes de aplicar a cópia.
+O dono grava \id{1-5} e um backup cai antes de copiar
 \end{enumerate}
 \begin{block}{Como comparamos os cenários}
-Três rodadas de cada teste e três sem falha. Em cada rodada, cinco clientes enviam dez pedidos cada, distribuídos pelos cinco recursos.
+Três rodadas por cenário e três sem falha\par Cinco clientes enviam dez pedidos cada
 \end{block}
-\note{Demonstração, 8 minutos. Na raiz do projeto compilado, rodar python scripts/executar.py 5 1 normal propagacao em um diretório de rodadas livre. Executar python scripts/verificar.py rodadas. Comparar os arquivos finais das duas rodadas e mostrar a saída do cliente no próximo slide. Os três momentos pertencem à família F2. No primeiro, Python encerra o processo. Nos demais, o script arma uma JVM específica e o método verificar\_falha chama Runtime.halt. Depois da carga, o membro volta na mesma porta.}
+\note{Demonstração, 8 minutos. Na raiz do projeto compilado, rodar python scripts/executar.py 5 1 normal propagacao em um diretório de rodadas livre. Executar python scripts/verificar.py rodadas. Mostrar quem assumiu R5 e depois abrir o log do cliente na queda durante a cópia. Os três momentos pertencem à família F2. No primeiro, Python encerra o processo. Nos demais, o script arma uma JVM específica e o método verificar\_falha chama Runtime.halt. Depois da carga, o membro volta na mesma porta.}
 \end{frame}
 
 % 11
-\begin{frame}[fragile]{Log da falha durante a cópia de \texttt{1-5} em $R_5$}
+\begin{frame}{Derrubamos o dono de $R_5$ no meio da carga}
+\small Partição de $R_5$ com dois backups síncronos
+\begin{center}
+\begin{tabular}{@{}lp{7.0cm}@{}}
+\toprule
+Momento & O que o log registrou\\
+\midrule
+Antes da carga & Store 3 era o dono \newline Stores 1 e 2 tinham cópias\\[2pt]
+Depois da queda & Store 1 assumiu $R_5$ \newline O histórico chegou a dez IDs\\[2pt]
+Após a reintegração & Store 3 voltou e Store 1 seguiu como dono \newline Os três membros devolveram o mesmo histórico\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{block}{Resultado da rodada}
+Os cinco Rs terminaram com todos os 50 IDs confirmados
+\end{block}
+\note{Mostrar os registros ESTADO R5 em store1.log, store3.log e retorno.log, em resultados/versao-simples/r5-backup-2-recebido. Porta 5803 identifica o Store 3 e 5801, o Store 1. Com o dono fora do ar, o cluster tem espaço para um backup. As leituras finais mostram o histórico retornado pela API.}
+\end{frame}
+
+% 12
+\begin{frame}[fragile]{Derrubamos um backup de $R_5$ durante a cópia}
 \begin{columns}[T,onlytextwidth]
 \column{.53\textwidth}
 \az{Cliente 1}\par
@@ -245,167 +335,70 @@ ENVIO 1-5 1
 ENVIO 1-5 2
 COMMITTED cliente=1 \ldots
 \end{semiverbatim}
-\az{Store 2, dono de $R_5$}\par
+\az{Store 2 \quad Dono de $R_5$}\par
 \begin{semiverbatim}\small
 APLICADO R5 1-5 versao=5 \ldots
 \textcolor{verde}{REPETIDO 1-5 5}
 \end{semiverbatim}
 \column{.43\textwidth}
 \az{O que aconteceu?}\par\medskip
-O Store 3 caiu ao receber a cópia. Depois de 4 s sem resposta, o cliente esperou 300 ms e repetiu o pedido.
-\par\medskip
-O Store 2 devolveu a \ok{posição~5}. O cliente recebeu a confirmação em 5,058 s desde o primeiro envio.
+\begin{tabular}{@{}>{\bfseries\color{teal}}l@{\quad}>{\raggedright\arraybackslash}p{4.7cm}@{}}
+0 s & O dono grava \id{1-5} e o Store 3 cai antes de copiar\\[3pt]
+4 s & \perda{Timeout} \newline O cliente cansa de esperar\\[3pt]
+4,3 s & O cliente reenvia o mesmo pedido\\[3pt]
+5 s & O Store 2 responde que \ok{já tem} e sai o \texttt{COMMITTED}\\
+\end{tabular}
 \end{columns}
-\legenda{Trechos da primeira rodada com falha durante a replicação.}
+\legenda{Primeira rodada com queda durante a cópia}
 \note{Abra cliente1.log, store2.log e store3.log em resultados/cinco-r/r5-propagacao-1. Mostre a exceção de estado indeterminado em sync1.log e confira em retorno.final que 1-5 aparece uma única vez em R5.}
 \end{frame}
 
 \section{Resultados}
-% 12
+% 13
 \begin{frame}{Resultados das 12 rodadas com cinco recursos}
-Os clientes confirmaram \az{600 pedidos} em 12 rodadas, com 66 reenvios. Cada ID apareceu uma vez no histórico final do recurso correto.
+\az{600 confirmações} \quad 66 reenvios \quad Nenhuma perda ou duplicação
 \begin{center}
 \small
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
-& & \multicolumn{4}{c}{Tempos em milissegundos}\\
-\cmidrule(l){3-6}
-Cenário & Reenvios & Mediana & p95 & Intervalo & Recuperação\\
+& & Latência & Latência & Tempo sem & Tempo de\\[-3pt]
+Cenário & Reenvios & mediana & p95 & atender & recuperação\\
 \midrule
-Sem falha & 10 & 12 & 5\,490 & -- & --\\
-Dono ocioso & 10 & 10 & 4\,962 & 5\,178 & 5\,178\\
-Dono ao receber & 21 & 10,5 & 4\,324 & 18 & 4\\
-Backup ao copiar & 25 & 11,5 & 5\,067 & 166 & 2\\
+Sem queda & 10 & 12 ms & 5,5 s & -- & --\\
+Dono cai antes da carga & 10 & 10 ms & 5,0 s & 5,2 s* & 5,2 s*\\
+Dono cai no meio da carga & 21 & 10,5 ms & 4,3 s & 18 ms & 4 ms\\
+Backup cai durante a cópia & 25 & 11,5 ms & 5,1 s & 166 ms & 2 ms\\
 \bottomrule
 \end{tabular}
 \end{center}
-\small O \az{intervalo} vai da última confirmação antes da queda até a primeira depois dela. A \az{recuperação} começa na queda. Com o dono ocioso, ambos incluem a partida dos clientes.
-\legenda{Cada linha reúne três rodadas. Na primeira falha de propagação, $R_4$ respondeu em 2 ms e $R_5$ em 5\,051 ms após a queda.}
+\small \az{Mediana} é o pedido comum \quad \az{p95} mostra os mais lentos, que passam pelo \textbf{timeout de 4 s}\par
+\az{Tempo sem atender} vai da última confirmação antes da queda até a primeira depois\par
+\az{Tempo de recuperação} vai da queda até a próxima confirmação de qualquer R
+\legenda{Medianas de três rodadas \quad * Sem confirmação antes, conta desde a queda e inclui ligar os clientes}
 \note{Resultados, 3 minutos. Fonte em resultados/cinco-r.csv. As latências incluem a primeira sessão. O p95 é o tempo dentro do qual o cliente recebeu 95 por cento das confirmações. O tempo para a próxima confirmação pode incluir o início dos clientes no cenário ocioso.}
 \end{frame}
 
-\section{Experimentos extras}
-% 13
-\begin{frame}{Experimentos extras com até dez recursos}
-\begin{columns}[c,onlytextwidth]
-\column{.45\textwidth}
-\centering
-\small\textbf{Rodadas sem falha}\par\medskip
-\begin{tabular}{@{}rrr@{}}
-\toprule
-Clientes & Recursos & Mediana\\
-\midrule
-5&1&12,5 ms\\
-5&3&10,0 ms\\
-5&5&11,0 ms\\
-5&10&12,0 ms\\
-10&10&12,0 ms\\
-\bottomrule
-\end{tabular}
-\column{.53\textwidth}
-\centering
-\small\textbf{100 pedidos com dez clientes}\par\medskip
-\begin{tikzpicture}[x=.735cm,y=.155cm,font=\footnotesize]
-\foreach \i/\v in {1/5,2/9,3/11,4/10,5/14,6/12,7/10,8/4,9/8,10/17}{
-\fill[azul] (\i-.33,0) rectangle (\i+.33,\v);
-\node[above] at (\i,\v) {\v};
-\node[below] at (\i,0) {$R_{\i}$};}
-\draw[cinza] (.5,0)--(10.5,0);
-\end{tikzpicture}
-\end{columns}
-\bigskip
-Cada cliente sorteou o recurso uma vez por pedido e manteve a escolha nos reenvios. O verificador encontrou os \ok{100 IDs no recurso certo}, uma vez cada.
-\legenda{Uma rodada por configuração, com cinco Syncs e dois backups síncronos.}
-\note{Mostrar recursos.csv da rodada r10-c10-duplo-normal-1. As barras contam os pedidos de cada chave. Como temos só uma rodada por configuração, não concluímos que aumentar o número de recursos melhora a latência.}
-\end{frame}
-
 % 14
-\begin{frame}{O Store 2 assumiu os cinco recursos}
-Após 25 pedidos, encerramos os Stores 3 e 1. O Store 2 já era dono de $R_4$ e tinha cópias dos outros quatro recursos.
-\begin{center}
-\begin{tikzpicture}[font=\small]
-\foreach \x/\titulo in {0/Servidor,3/Antes da queda,7/Durante a falha,11/Após o retorno}
-\node[cab] at (\x,3.75) {\titulo};
-\foreach \i/\y in {1/2.92,2/1.84,3/.76}{
-\node[fill=navy,text=white,minimum width=1.8cm,minimum height=.8cm] at (0,\y) {Store \i};}
-\foreach \x/\y/\lista in {3/2.92/{R_2},3/1.84/{R_4},3/.76/{R_1,\ R_3,\ R_5},11/2.92/{R_2,\ R_4},11/1.84/{R_3,\ R_5},11/.76/{R_1}}{
-\node[fill=pale,minimum width=3.33cm,minimum height=.8cm] at (\x,\y) {$\lista$};}
-\foreach \y in {2.92,.76}{\node[fill=rust!9,text=rust,minimum width=4.18cm,minimum height=.8cm] at (7,\y) {Fora do ar};}
-\node[fill=teal,text=white,minimum width=4.18cm,minimum height=.8cm] at (7,1.84) {$R_1,\ R_2,\ R_3,\ R_4,\ R_5$};
-\node[font=\footnotesize,text=muted] at (5.96,-.04) {Cada linha mostra as chaves que o servidor controla como dono. As cópias ficam fora da tabela.};
-\end{tikzpicture}
-\end{center}
-O Store 2 processou sozinho os 25 pedidos seguintes. Após o retorno dos outros membros, o verificador encontrou \ok{todos os 50 IDs}.
-\note{Os dois processos receberam pedidos de encerramento em sequência, sem esperar a saída do primeiro. O Store 2 atendeu sozinho os outros 25 pedidos, sem outra cópia ativa nesse intervalo. Fonte em r5-c5-duplo-dupla-1/recursos.csv.}
-\end{frame}
-
-% 15
-\begin{frame}{Sem backup, por que perdemos nove pedidos?}
-Em outra rodada, desligamos apenas o Store 1. Ele guardava a única cópia de $R_1$ e $R_2$.
-\begin{center}
-\begin{tabular}{@{}lcll@{}}
-\toprule
-Servidor & Recursos & IDs antes da queda & Resultado\\
-\midrule
-Store 1 & $R_1$ e $R_2$ & $4+5=9$ & \perda{9 perdidos}\\
-Store 2 & $R_4$ & $5$ & \ok{5 preservados}\\
-Store 3 & $R_3$ e $R_5$ & $3+8=11$ & \ok{11 preservados}\\
-\bottomrule
-\end{tabular}
-\end{center}
-\begin{block}{Quantos pedidos ficaram no histórico?}
-\centering
-$\underbrace{16}_{\text{preservados}} \quad+\quad
-\underbrace{25}_{\text{novos pedidos}} \quad=\quad
-\underbrace{41}_{\text{IDs no final}}$
-\end{block}
-Os clientes receberam 50 confirmações, mas o novo dono de $R_1$ e $R_2$ não conseguiu recuperar os nove IDs anteriores à queda.
-\note{O Store 3 assumiu R1 e R2, mas sem backup não recuperou os registros anteriores. Em resultados/extras/r5-c5-sem-dono-1/recursos.csv, mostrar a lista dos nove IDs ausentes.}
-\end{frame}
-
-% 16
-\begin{frame}[fragile]{Log de um pedido confirmado que sumiu}
-\az{Cliente 1 \quad Teste sem backup, com sorteio de recursos}
-\begin{lstlisting}[language={}]
-COMMITTED cliente=1 request_id=1-5 resposta_ms=7
-\end{lstlisting}
-\az{Store 1 \quad Antes da queda}
-\begin{lstlisting}[language={},escapeinside={(*}{*)}]
-ESTADO R1 5 5801 1-1,4-4,(*\perda{1-5}*),3-5,
-ESTADO R2 9 5801 1-3,4-3,1-4,3-4,5-4,
-\end{lstlisting}
-\az{Store 3 \quad Após assumir as duas partições}
-\begin{lstlisting}[language={}]
-ESTADO R1 5 5803 5-6,1-6,5-7,4-10,2-10,5-10,
-ESTADO R2 9 5803 3-6,2-8,4-9,3-9,1-9,3-10,
-\end{lstlisting}
-\small Nesta rodada, o sorteio levou \id{1-5} a $R_1$. O novo dono recebeu outras escritas, mas não recuperou os quatro IDs de $R_1$ nem os cinco de $R_2$.
-\note{Fonte em resultados/extras/r5-c5-sem-dono-1. Comparar cliente1.log, store1.antes e store3.depois. Os campos após ESTADO são chave, partição, porta do dono e histórico. Os IDs são únicos dentro de cada rodada.}
-\end{frame}
-
-% 17
-\begin{frame}{O que mudou quando ativamos os backups?}
-Repetimos a mesma carga de cinco clientes e cinco recursos. Em cada rodada extra, reenviamos deliberadamente um pedido confirmado.
+\begin{frame}{O que muda com dois backups síncronos?}
+Comparamos a mesma falha com e sem backup, uma rodada de cada\par Nas duas o dono de $R_5$ caiu ao receber o pedido \texttt{1-5}
 \begin{center}
 \begin{tabular}{@{}lrrr@{}}
 \toprule
-Configuração & Membros que caíram & Confirmados & Preservados\\
+Configuração & Confirmados & IDs no final & Perdas\\
 \midrule
-Sem backup &1&50&\perda{41}\\
-Um síncrono &1&50&50\\
-Dois síncronos &1&50&50\\
-Dois assíncronos &1&50&50\\
-Dois síncronos &2&50&\ok{50}\\
+Sem backup & 50 & 36 & \perda{14}\\
+Dois backups síncronos & 50 & 50 & \ok{0}\\
 \bottomrule
 \end{tabular}
 \end{center}
-\small Com backups assíncronos, o dono pode responder antes de a cópia terminar. A pausa após o quinto pedido deu tempo para a replicação avançar. Uma rodada sem perdas não garante que a próxima terá o mesmo resultado.
-\note{As cinco rodadas com falha somam 250 confirmações. As cinco sem falha somam 300. Das 550, 541 ficaram nos históricos finais. O pedido 1-5 manteve o ID e a chave nos reenvios, inclusive nos testes com sorteio.}
+\begin{block}{O que o backup preserva}
+Com backup o novo dono continua com a cópia do histórico\par Sem backup sumiram pedidos de $R_3$, $R_4$ e $R_5$, que só existiam no Store que caiu
+\end{block}
+\note{Cada linha é um teste da versão simplificada. Fonte em resultados/versao-simples. As cópias permanecem em memória.}
 \end{frame}
 
-\section{Conclusão}
-% 18
-\begin{frame}[fragile]{Log do reenvio entre as duas escritas}
+% 15
+\begin{frame}[fragile]{Log do reenvio de um pedido com dois Rs}
 \az{Sync 1 depois de gravar em $R_1$ e antes de gravar em $R_2$}
 \begin{lstlisting}[language={}]
 GRAVADO 1-5 versao=8
@@ -414,28 +407,28 @@ PAR_INTERROMPIDO 1-5 apos=R1
 \az{Store e cliente na segunda tentativa}
 \begin{lstlisting}[language={}]
 REPETIDO 1-5 8
-COMMITTED cliente=1 request_id=1-5 resposta_ms=349
+COMMITTED cliente=1 request_id=1-5 resposta_ms=350
 \end{lstlisting}
 \begin{itemize}\small
-\item O Sync fecha a conexão entre as escritas. O cliente reenvia o mesmo ID e par.
-\item $R_1$ encontra o ID já gravado. $R_2$ recebe o incremento que faltava.
-\item As escritas são atômicas por chave. Se o cliente parar após a primeira, o pedido pode ficar parcial.
+\item O Sync fecha a conexão e o cliente reenvia o mesmo ID para os mesmos Rs
+\item $R_1$ reconhece o ID na posição 8 e só $R_2$ recebe um novo incremento
+\item Se o cliente desistir do reenvio o pedido pode ficar aplicado só em um R
 \end{itemize}
-\note{Abrir resultados/pares/r5-pares-interrupcao-1. São trechos de sync1.log, store1.log e cliente1.log. Conferir o histórico final nos três membros.}
+\note{Abrir resultados/versao-simples/r5-pares-interrupcao-1. São trechos dos logs do Sync, do Store e do cliente. Conferir o histórico final nos três membros.}
 \end{frame}
 
-% 19
+\section{Conclusão}
+% 16
 \begin{frame}{Conclusão}
 \begin{enumerate}
 \setlength\itemsep{.35cm}
-\item \az{Recursos diferentes podem avançar em paralelo.}\\
-Testamos 1, 3, 5 e 10 recursos com até 10 clientes. Na falha de propagação, $R_4$ teve resposta em 2 ms e $R_5$ em 5\,051 ms.
-\item \az{Dois Rs podem participar de um pedido.}\\
-Os Syncs adquirem os locks em ordem crescente. O reenvio mantém o mesmo ID e evita repetir um incremento em cada R.
-\item \az{A sobrevivência dos dados depende das cópias.}\\
-Comparamos backups síncronos e assíncronos. Sem backup, perdemos nove IDs. Com dois síncronos, todos os cinco Rs sobreviveram à queda dupla.
+\item \az{Um lock por recurso}\\
+Os cinco clientes podem escrever em Rs diferentes ao mesmo tempo
+\item \az{Dois Rs no mesmo pedido}\\
+A ordem dos locks evita deadlock e o histórico evita incrementos repetidos
+\item \az{Backups preservam o histórico}\\
+O teste perdeu 14 pedidos sem backup e nenhum com dois backups
 \end{enumerate}
-\legenda{Os testes cobrem quedas de processos do Store. Todas as cópias ficam na memória da mesma máquina.}
-\note{Discussão, 5 minutos. Cada integrante explica uma parte do teste. Mostrar a saída do terminal, o verificador por ID e os gráficos em resultados/graficos.html. O CP Subsystem controla os locks. O IMap não herda as garantias do CP. Para estudar falhas do Sync, seria preciso tratar expiração de sessão e validar o token de escrita no Store.}
+\note{Discussão, 5 minutos. Cada integrante explica uma parte do teste. Mostrar a saída do terminal e o verificador por ID. O CP Subsystem controla os locks. O IMap não herda as garantias do CP. Para estudar falhas do Sync, seria preciso tratar expiração de sessão e validar o token de escrita no Store.}
 \end{frame}
 \end{document}
