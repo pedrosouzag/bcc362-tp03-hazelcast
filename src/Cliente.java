@@ -3,24 +3,24 @@ import java.net.Socket;
 import java.util.Map;
 import java.util.Random;
 
-// Cliente: envia os pedidos ao seu Sync e reenvia quando nao recebe COMMITTED
+// cliente, manda os pedidos pro sync dele e reenvia quando nao recebe committed
 public class Cliente {
     static final int MAX_TENTATIVAS = 8;
-    static final int TIMEOUT_MS = 4000;         // quanto espera por uma resposta
-    static final int PAUSA_REENVIO_MS = 300;    // descanso antes de tentar de novo
+    static final int TIMEOUT_MS = 4000;         // tempo maximo esperando a resposta
+    static final int PAUSA_REENVIO_MS = 300;    // pausa antes de mandar de novo
 
-    // guarda as opcoes do cliente (fica separado do executar para dar para testar sem abrir socket)
+    // guarda as opcoes do cliente
     static class Configuracao {
-        int id;                    // qual cliente sou eu (1 a 5)
-        int total;                 // quantos pedidos vou fazer
-        int esperaMin, esperaMax;  // descanso entre os pedidos, em ms
+        int id;                    // numero do cliente, 1 a 5
+        int total;                 // quantos pedidos vai fazer
+        int esperaMin, esperaMax;  // pausa entre os pedidos, em ms
         int semente;               // semente do sorteio
         boolean sementeSorteada;   // true quando ninguem passou a semente
-        long inicioMs;             // largada conjunta: hora em que todos comecam (0 = comeca na hora)
+        long inicioMs;             // hora que todos comecam juntos, 0 = comeca na hora
         Random rnd;
     }
 
-    // le um numero do ambiente; se a variavel nao existir, usa o valor padrao
+    // funcao que le um numero do ambiente, se nao existir usa o valor padrao
     static int ler_numero(Map<String, String> ambiente, String nome, int padrao) {
         String valor = ambiente.get(nome);
         if (valor == null) {
@@ -29,7 +29,7 @@ public class Cliente {
         return Integer.parseInt(valor);
     }
 
-    // Funcao que configura o cliente e a semente dos sorteios
+    // funcao que configura o cliente e a semente dos sorteios
     static Configuracao configurar(String[] args, Map<String, String> ambiente) {
         Configuracao c = new Configuracao();
         c.id = Integer.parseInt(args[1]);
@@ -37,21 +37,21 @@ public class Cliente {
             throw new IllegalArgumentException("Use um cliente de 1 a 5");
         }
 
-        // semente: -1 = sorteia uma e imprime, para a rodada poder ser repetida depois
+        // -1 sorteia uma semente e imprime, pra dar pra repetir a rodada
         c.semente = ler_numero(ambiente, "CLIENTE_SEMENTE", -1);
         c.sementeSorteada = (c.semente == -1);
         if (c.sementeSorteada) {
             c.semente = new Random().nextInt(Integer.MAX_VALUE);
         }
-        c.rnd = new Random((long) c.semente + c.id);   // soma o id para cada cliente sortear diferente
+        c.rnd = new Random((long) c.semente + c.id);   // soma o id pra cada cliente sortear diferente
 
-        // largada conjunta (usada na alta contencao)
+        // hora combinada pra todos comecarem juntos
         String inicio = ambiente.get("CLIENTE_INICIO_MS");
         if (inicio != null) {
             c.inicioMs = Long.parseLong(inicio);
         }
 
-        // pedidos: o argumento (cliente ID 10) vale mais que a variavel de ambiente
+        // numero de pedidos, o argumento vale mais que o ambiente
         int pedidos;
         if (args.length >= 3) {
             pedidos = Integer.parseInt(args[2]);
@@ -63,10 +63,10 @@ public class Cliente {
         }
         c.total = pedidos;
         if (pedidos == 0) {
-            c.total = 10 + c.rnd.nextInt(41);   // sorteio de 10 a 50
+            c.total = 10 + c.rnd.nextInt(41);   // sorteia de 10 a 50
         }
 
-        // descanso entre os pedidos: o argumento (cliente ID 10 0) vale mais que o ambiente
+        // pausa entre os pedidos, o argumento vale mais que o ambiente
         if (args.length >= 4) {
             c.esperaMin = Integer.parseInt(args[3]);
             c.esperaMax = c.esperaMin;
@@ -74,21 +74,21 @@ public class Cliente {
             c.esperaMin = ler_numero(ambiente, "CLIENTE_ESPERA_MIN_MS", 1000);
             c.esperaMax = ler_numero(ambiente, "CLIENTE_ESPERA_MAX_MS", 5000);
         }
-        // zero permite alta contencao; valores menores permitem carga desigual
+        // pausa 0 deixa todos disputando ao mesmo tempo
         if (c.esperaMin < 0 || c.esperaMax < c.esperaMin || c.esperaMax > 5000) {
             throw new IllegalArgumentException("Espera deve respeitar 0 <= minimo <= maximo <= 5000 ms.");
         }
         return c;
     }
 
-    // Funcao que envia todos os pedidos deste cliente, um por vez
+    // funcao que manda todos os pedidos do cliente, um por vez
     static void executar(String[] args) throws Exception {
         Configuracao c = configurar(args, System.getenv());
         String aviso = c.sementeSorteada ? " (sorteada)" : "";
         System.out.println("CLIENTE id=" + c.id + " pedidos=" + c.total + " espera=" + c.esperaMin
             + ".." + c.esperaMax + "ms semente=" + c.semente + aviso);
 
-        // largada conjunta: espera ate a hora combinada
+        // espera ate a hora combinada
         long falta = c.inicioMs - System.currentTimeMillis();
         if (falta > 0) {
             Thread.sleep(falta);
@@ -96,8 +96,8 @@ public class Cliente {
 
         boolean usar_pares = "1".equals(System.getenv("PEDIDOS_EM_PAR"));
         for (int seq = 1; seq <= c.total; seq++) {
-            String pedido = c.id + "-" + seq;      // nome unico do pedido, ex.: "3-7"
-            String mensagem = "WRITE " + pedido;   // sem dizer o R, o Sync decide
+            String pedido = c.id + "-" + seq;      // nome unico do pedido, ex: 3-7
+            String mensagem = "WRITE " + pedido;   // nao fala o r, quem decide e o sync
             if (usar_pares) {
                 mensagem += escolher_par(c.id, seq, pedido);
             }
@@ -106,7 +106,7 @@ public class Cliente {
                 System.out.println("SEM_CONFIRMACAO " + pedido);
             }
 
-            // descansa antes do proximo pedido (nao precisa descansar depois do ultimo)
+            // pausa antes do proximo, menos no ultimo
             if (seq < c.total) {
                 Thread.sleep(c.esperaMin + c.rnd.nextInt(c.esperaMax - c.esperaMin + 1));
             }
@@ -114,13 +114,12 @@ public class Cliente {
         System.out.println("CLIENTE_CONCLUIDO id=" + c.id + " pedidos=" + c.total);
     }
 
-    // Funcao que envia um pedido e reenvia com o mesmo numero ate receber COMMITTED
-    // Devolve false se acabaram as tentativas
+    // funcao que manda um pedido e reenvia com o mesmo numero ate receber committed, false = acabaram as tentativas
     static boolean enviar_pedido(int id, String pedido, String mensagem) throws InterruptedException {
-        long inicio = System.nanoTime();   // conta desde o primeiro envio, com os reenvios
+        long inicio = System.nanoTime();   // conta desde o primeiro envio
         for (int tentativa = 1; tentativa <= MAX_TENTATIVAS; tentativa++) {
             System.out.println("ENVIO " + pedido + " " + tentativa);
-            // liga no meu Sync: saida = falar, entrada = ouvir
+            // conecta no sync, saida manda e entrada recebe
             try (Socket socket = new Socket("127.0.0.1", 6000 + id);
                  PrintWriter saida = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader entrada = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
@@ -128,7 +127,7 @@ public class Cliente {
                 socket.setSoTimeout(TIMEOUT_MS);
                 saida.println(mensagem);
 
-                // espera aqui ate o Sync pegar o lock, gravar e responder
+                // fica parado aqui ate o sync responder ou dar timeout
                 String resposta = entrada.readLine();
                 if (!("COMMITTED " + pedido).equals(resposta)) {
                     throw new IOException("Pedido " + pedido + " sem confirmacao valida: " + resposta);
@@ -139,7 +138,7 @@ public class Cliente {
                 System.out.println("FIM " + pedido + " " + System.currentTimeMillis());
                 return true;
             } catch (IOException erro) {
-                // sem resposta nao da para saber se gravou, por isso DESCONHECIDO
+                // sem resposta nao da pra saber se gravou, entao manda de novo
                 System.out.println("DESCONHECIDO " + pedido + " " + erro);
                 Thread.sleep(PAUSA_REENVIO_MS);
             }
@@ -147,16 +146,16 @@ public class Cliente {
         return false;
     }
 
-    // Funcao que escolhe os dois Rs do teste em par, ex.: " R1 R2"
+    // funcao que escolhe os dois rs do teste em par
     static String escolher_par(int id, int seq, String pedido) {
         int primeiro = (seq - 1) % ClusterStore.TOTAL_R + 1;
         int segundo = primeiro % ClusterStore.TOTAL_R + 1;
-        // o quinto pedido usa R1 e R2, pois o 1-5 e interrompido entre os dois
+        // o pedido 5 usa r1 e r2, e nele que o teste para no meio
         if (seq == 5) {
             primeiro = 1;
             segundo = 2;
         }
-        // clientes pares pedem o mesmo par ao contrario, para criar o risco de deadlock
+        // cliente par pede ao contrario, pra ter risco de deadlock
         if (id % 2 == 0) {
             int troca = primeiro;
             primeiro = segundo;

@@ -6,21 +6,20 @@ import com.hazelcast.map.IMap;
 import java.io.*;
 import java.net.*;
 
-// Cluster Sync: cinco processos que recebem os pedidos e controlam os locks
-// Para cada pedido: pega o lock do R, grava no Store, solta o lock e responde COMMITTED
+// cluster sync, cinco processos que recebem os pedidos e cuidam dos locks
 public class ClusterSync {
     static final String ENDERECOS = "127.0.0.1:5701,127.0.0.1:5702,127.0.0.1:5703,127.0.0.1:5704,127.0.0.1:5705";
 
-    static HazelcastInstance sync;    // cluster dos locks, este processo e membro
-    static HazelcastInstance store;   // cluster dos dados, este processo e so cliente
+    static HazelcastInstance sync;    // cluster dos locks, aqui e membro
+    static HazelcastInstance store;   // cluster dos dados, aqui e so cliente
 
-    // usados apenas no teste que para entre as duas escritas
+    // so pro teste que para entre as duas escritas
     static final boolean INTERROMPER_PAR = "1".equals(System.getenv("INTERROMPER_PAR"));
     static boolean par_interrompido;
 
-    // Funcao que inicia o Sync, conecta nos dois clusters e atende o cliente
+    // funcao que inicia o sync, conecta nos dois clusters e espera o cliente
     static void iniciar_sync(int id) throws IOException {
-        // entra no cluster dos locks, com os cinco membros no CP Subsystem
+        // entra no cluster dos locks, o cp subsystem usa os 5 membros
         var config = ClusterStore.criar_configuracao("tp3-sync", 5700 + id, ENDERECOS);
         config.getCPSubsystemConfig().setCPMemberCount(5);
         sync = Hazelcast.newHazelcastInstance(config);
@@ -29,26 +28,25 @@ public class ClusterSync {
         ClientConfig cliente = new ClientConfig();
         cliente.setClusterName("tp3-store");
         cliente.getNetworkConfig().addAddress(ClusterStore.ENDERECOS.split(","));
-        // se faltar a confirmacao de um backup, da erro em vez de fingir que deu certo
+        // se faltar a confirmacao de um backup da erro, nao finge que deu certo
         cliente.setProperty("hazelcast.client.operation.fail.on.indeterminate.state", "true");
         store = HazelcastClient.newHazelcastClient(cliente);
 
-        // espera o cliente na porta 6001 a 6005 e atende um pedido por vez
+        // porta 6001 a 6005, atende um pedido por vez
         try (ServerSocket servidor = new ServerSocket(6000 + id, 10, InetAddress.getByName("127.0.0.1"))) {
             System.out.println("SERVIDOR_PRONTO id=" + id);
             while (true) {
                 try (Socket socket = servidor.accept()) {
                     atender_cliente(socket, id);
                 } catch (IOException | RuntimeException erro) {
-                    // fecha a conexao sem COMMITTED e o cliente reenvia o mesmo pedido
+                    // fecha a conexao sem committed, ai o cliente manda de novo
                     System.err.println("ERRO " + erro);
                 }
             }
         }
     }
 
-    // Funcao que atende um pedido do cliente
-    // Mensagens aceitas: "WRITE 1-5", "WRITE 1-5 R1" e "WRITE 1-5 R1 R2"
+    // funcao que atende um pedido, pode vir sem r, com um r ou com dois
     static void atender_cliente(Socket socket, int id) throws IOException {
         var entrada = new BufferedReader(new InputStreamReader(socket.getInputStream()));
         var saida = new PrintWriter(socket.getOutputStream(), true);
@@ -61,7 +59,7 @@ public class ClusterSync {
         String[] partes = mensagem.split(" ");
         String pedido = partes[1];
         if (partes.length == 4) {
-            // dois Rs, escolhidos pelo cliente
+            // dois rs, o cliente escolheu
             int numero_a = Integer.parseInt(partes[2].substring(1));
             int numero_b = Integer.parseInt(partes[3].substring(1));
             if (numero_a == numero_b) {
@@ -70,19 +68,19 @@ public class ClusterSync {
             }
             escrever_par(pedido, numero_a, numero_b);
         } else if (partes.length == 3) {
-            // um R, escolhido pelo cliente
+            // um r, o cliente escolheu
             escrever_pedido(pedido, partes[2]);
         } else {
-            // caso normal: o Sync decide o R
+            // caso normal, o sync decide o r
             escrever_pedido(pedido, buscar_recurso(pedido));
         }
 
-        // so chega aqui se tudo foi gravado e os locks ja foram soltos
+        // so chega aqui se gravou tudo e ja soltou os locks
         saida.println("COMMITTED " + pedido);
     }
 
-    // Funcao que decide o R pelo numero do pedido
-    // A conta e fixa para o reenvio cair sempre no mesmo R, ex.: "1-5" -> R5
+    // funcao que decide o r pelo numero do pedido, ex: 1-5 vai pro r5
+    // a conta e fixa pro reenvio cair sempre no mesmo r
     static String buscar_recurso(String pedido) {
         String[] partes = pedido.split("-");
         int cliente = Integer.parseInt(partes[0]);
@@ -91,7 +89,7 @@ public class ClusterSync {
         return "R" + numero;
     }
 
-    // Funcao que grava em um R protegido pelo lock dele
+    // funcao que grava em um r com o lock dele
     static void escrever_pedido(String pedido, String recurso) {
         var lock = sync.getCPSubsystem().getLock(recurso);
         long senha = lock.lockAndGetFence();    // espera a vez
@@ -102,8 +100,7 @@ public class ClusterSync {
         }
     }
 
-    // Funcao que grava em dois Rs sem risco de deadlock
-    // Todos pegam primeiro o lock de menor numero, nao importa a ordem do pedido
+    // funcao que grava em dois rs, pega sempre o lock do menor primeiro pra nao dar deadlock
     static void escrever_par(String pedido, int numero_a, int numero_b) throws IOException {
         String primeiro = "R" + Math.min(numero_a, numero_b);
         String segundo = "R" + Math.max(numero_a, numero_b);
@@ -118,7 +115,7 @@ public class ClusterSync {
             long senha_segundo = lock_segundo.lockAndGetFence();
             try {
                 System.out.println("LOCK_PAR " + pedido + " " + segundo);
-                // com os dois locks na mao, grava nos dois Rs
+                // ja tem os dois locks, grava nos dois
                 gravar_recurso(pedido, primeiro, senha_primeiro);
                 interromper_par(pedido, primeiro);
                 gravar_recurso(pedido, segundo, senha_segundo);
@@ -130,19 +127,19 @@ public class ClusterSync {
         }
     }
 
-    // Funcao que manda o Store gravar, quem chama ja esta com o lock do R
+    // funcao que manda o store gravar, ja tem que estar com o lock
     static void gravar_recurso(String pedido, String recurso, long senha) {
         IMap<String, String> mapa = store.getMap("recursos");
         var particao = store.getPartitionService().getPartition(recurso);
         System.out.println("ACQUIRE " + recurso + " " + pedido + " fence=" + senha
             + " dono=" + particao.getOwner());
 
-        // envia a operacao ao dono do R e espera os backups sincronos
+        // manda a operacao pro dono do r e espera os backups
         int versao = mapa.executeOnKey(recurso, new Atualizacao(pedido, false));
         System.out.println("GRAVADO " + pedido + " versao=" + versao);
     }
 
-    // Funcao de teste que para uma unica vez entre as duas escritas do par
+    // funcao do teste, para uma vez so entre as duas escritas
     static void interromper_par(String pedido, String gravado) throws IOException {
         if (INTERROMPER_PAR && !par_interrompido && pedido.equals(Atualizacao.PEDIDO_DO_TESTE)) {
             par_interrompido = true;

@@ -1,34 +1,32 @@
 import com.hazelcast.map.EntryProcessor;
 import java.util.Map;
 
-// Operacao que grava um pedido em um R
-// O Sync envia este objeto e ele roda dentro do Store, no dono do R e depois nos backups
+// operacao que grava um pedido em um r, o sync manda e ela roda dentro do store
 public class Atualizacao implements EntryProcessor<String, String, Integer> {
-    static final String PEDIDO_DO_TESTE = "1-5";   // pedido usado para provocar as quedas
-    static volatile String falha = "";             // queda armada pelo script (vazio = nenhuma)
+    static final String PEDIDO_DO_TESTE = "1-5";   // pedido usado pra provocar as quedas
+    static volatile String falha = "";             // queda que o script armou, vazio = nenhuma
 
-    String pedido;    // numero do pedido, ex.: "1-5" = cliente 1, pedido 5
-    boolean copia;    // false = rodando no dono, true = rodando em um backup
+    String pedido;    // cliente e sequencia, 1-5 e o pedido 5 do cliente 1
+    boolean copia;    // false = dono, true = backup
 
-    // Funcao que guarda o pedido que vai rodar no Store
+    // funcao que guarda o pedido que vai rodar no store
     Atualizacao(String pedido, boolean copia) {
         this.pedido = pedido;
         this.copia = copia;
     }
 
-    // Funcao que confere se o pedido ja existe e so grava se for novo
-    // Conferir e gravar sao uma operacao so, ninguem mexe neste R no meio
+    // funcao que confere se o pedido ja existe e so grava se for novo, tudo numa operacao so
     public Integer process(Map.Entry<String, String> entrada) {
-        // queda provocada no teste, antes de ler ou gravar
+        // queda do teste, antes de ler ou gravar
         verificar_falha(copia ? "propagacao" : "recebido");
 
-        // historico do R, ex.: "5-1,4-2,3-3," (null = nenhum pedido ainda)
+        // pega a lista de pedidos do r, null quer dizer que ainda nao tem nenhum
         String historico = entrada.getValue();
         if (historico == null) {
             historico = "";
         }
 
-        // procura o pedido e conta quantos ja existem
+        // procura o pedido na lista e vai contando
         int contador = 0;
         for (String anterior : historico.split(",")) {
             if (anterior.isEmpty()) {
@@ -36,13 +34,13 @@ public class Atualizacao implements EntryProcessor<String, String, Integer> {
             }
             contador++;
             if (anterior.equals(pedido)) {
-                // reenvio: devolve a posicao antiga e nao grava de novo
+                // ja existe, devolve a posicao e nao grava de novo
                 System.out.println("REPETIDO " + pedido + " " + contador);
                 return contador;
             }
         }
 
-        // pedido novo: grava no fim e devolve a posicao dele, que chamamos de versao
+        // pedido novo, grava no final e devolve a posicao, que e a versao
         contador++;
         entrada.setValue(historico + pedido + ",");
         System.out.println("APLICADO " + entrada.getKey() + " " + pedido
@@ -50,12 +48,12 @@ public class Atualizacao implements EntryProcessor<String, String, Integer> {
         return contador;
     }
 
-    // Funcao que entrega ao Hazelcast a operacao que os backups vao repetir
+    // funcao que devolve a mesma operacao pros backups, com copia = true
     public Atualizacao getBackupProcessor() {
         return new Atualizacao(pedido, true);
     }
 
-    // Funcao que derruba este processo na hora, se a queda deste momento foi armada
+    // funcao que derruba o processo no momento escolhido pelo teste
     void verificar_falha(String momento) {
         if (falha.equals(momento) && pedido.equals(PEDIDO_DO_TESTE)) {
             System.out.println("QUEDA " + momento + " " + pedido + " " + System.currentTimeMillis());
