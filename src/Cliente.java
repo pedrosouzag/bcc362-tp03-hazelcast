@@ -3,7 +3,11 @@ import java.net.Socket;
 import java.util.Map;
 import java.util.Random;
 
+// Cliente: envia os pedidos ao seu Sync e reenvia quando nao recebe COMMITTED
 public class Cliente {
+    static final int MAX_TENTATIVAS = 8;
+    static final int TIMEOUT_MS = 4000;         // quanto espera por uma resposta
+    static final int PAUSA_REENVIO_MS = 300;    // descanso antes de tentar de novo
 
     // guarda as opcoes do cliente (fica separado do executar para dar para testar sem abrir socket)
     static class Configuracao {
@@ -77,14 +81,10 @@ public class Cliente {
         return c;
     }
 
-    // Funcao que envia os pedidos e repete os que ficaram sem resposta
+    // Funcao que envia todos os pedidos deste cliente, um por vez
     static void executar(String[] args) throws Exception {
         Configuracao c = configurar(args, System.getenv());
-
-        String aviso = "";
-        if (c.sementeSorteada) {
-            aviso = " (sorteada)";
-        }
+        String aviso = c.sementeSorteada ? " (sorteada)" : "";
         System.out.println("CLIENTE id=" + c.id + " pedidos=" + c.total + " espera=" + c.esperaMin
             + ".." + c.esperaMax + "ms semente=" + c.semente + aviso);
 
@@ -96,56 +96,13 @@ public class Cliente {
 
         boolean usar_pares = "1".equals(System.getenv("PEDIDOS_EM_PAR"));
         for (int seq = 1; seq <= c.total; seq++) {
-            String pedido = c.id + "-" + seq;          // nome unico do pedido, ex.: "3-17"
-            long inicio = System.nanoTime();           // relogio para medir o tempo de resposta
-
-            String mensagem = "WRITE " + pedido;
+            String pedido = c.id + "-" + seq;      // nome unico do pedido, ex.: "3-7"
+            String mensagem = "WRITE " + pedido;   // sem dizer o R, o Sync decide
             if (usar_pares) {
-                // clientes pares pedem o mesmo par na ordem inversa
-                int primeiro = (seq - 1) % ClusterStore.TOTAL_R + 1;
-                int segundo = primeiro % ClusterStore.TOTAL_R + 1;
-                if (seq == 5) {
-                    primeiro = 1;
-                    segundo = 2;
-                }
-                if (c.id % 2 == 0) {
-                    int troca = primeiro;
-                    primeiro = segundo;
-                    segundo = troca;
-                }
-                mensagem += " R" + primeiro + " R" + segundo;
-                System.out.println("PEDIDO_PAR " + pedido + " R" + primeiro + " R" + segundo);
-            }
-            boolean confirmado = false;
-            for (int tentativa = 1; tentativa <= 8; tentativa++) {
-                System.out.println("ENVIO " + pedido + " " + tentativa);
-                // liga no meu cluster sync: saida = falar, entrada = ouvir
-                try (Socket socket = new Socket("127.0.0.1", 6000 + c.id);
-                     PrintWriter saida = new PrintWriter(socket.getOutputStream(), true);
-                     BufferedReader entrada = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-
-                    socket.setSoTimeout(4000);
-                    saida.println(mensagem);      // pede para escrever em r
-
-                    // espera aqui ate o cluster sync pegar o lock, escrever e responder
-                    String resposta = entrada.readLine();
-                    if (!("COMMITTED " + pedido).equals(resposta)) {
-                        throw new IOException("Pedido " + pedido + " sem confirmacao valida: " + resposta);
-                    }
-
-                    // resposta_ms = do envio do WRITE ate o COMMITTED (espera pelo lock + regiao critica)
-                    System.out.println("COMMITTED cliente=" + c.id + " request_id=" + pedido
-                        + " resposta_ms=" + (System.nanoTime() - inicio) / 1_000_000);
-                    System.out.println("FIM " + pedido + " " + System.currentTimeMillis());
-                    confirmado = true;
-                    break;
-                } catch (IOException erro) {
-                    System.out.println("DESCONHECIDO " + pedido + " " + erro);
-                    Thread.sleep(300);
-                }
+                mensagem += escolher_par(c.id, seq, pedido);
             }
 
-            if (!confirmado) {
+            if (!enviar_pedido(c.id, pedido, mensagem)) {
                 System.out.println("SEM_CONFIRMACAO " + pedido);
             }
 
@@ -155,5 +112,58 @@ public class Cliente {
             }
         }
         System.out.println("CLIENTE_CONCLUIDO id=" + c.id + " pedidos=" + c.total);
+    }
+
+    // Funcao que envia um pedido e reenvia com o mesmo numero ate receber COMMITTED
+    // Devolve false se acabaram as tentativas
+    static boolean enviar_pedido(int id, String pedido, String mensagem) throws InterruptedException {
+        long inicio = System.nanoTime();   // conta desde o primeiro envio, com os reenvios
+        for (int tentativa = 1; tentativa <= MAX_TENTATIVAS; tentativa++) {
+            System.out.println("ENVIO " + pedido + " " + tentativa);
+            // liga no meu Sync: saida = falar, entrada = ouvir
+            try (Socket socket = new Socket("127.0.0.1", 6000 + id);
+                 PrintWriter saida = new PrintWriter(socket.getOutputStream(), true);
+                 BufferedReader entrada = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+
+                socket.setSoTimeout(TIMEOUT_MS);
+                saida.println(mensagem);
+
+                // espera aqui ate o Sync pegar o lock, gravar e responder
+                String resposta = entrada.readLine();
+                if (!("COMMITTED " + pedido).equals(resposta)) {
+                    throw new IOException("Pedido " + pedido + " sem confirmacao valida: " + resposta);
+                }
+
+                System.out.println("COMMITTED cliente=" + id + " request_id=" + pedido
+                    + " resposta_ms=" + (System.nanoTime() - inicio) / 1_000_000);
+                System.out.println("FIM " + pedido + " " + System.currentTimeMillis());
+                return true;
+            } catch (IOException erro) {
+                // sem resposta nao da para saber se gravou, por isso DESCONHECIDO
+                System.out.println("DESCONHECIDO " + pedido + " " + erro);
+                Thread.sleep(PAUSA_REENVIO_MS);
+            }
+        }
+        return false;
+    }
+
+    // Funcao que escolhe os dois Rs do teste em par, ex.: " R1 R2"
+    static String escolher_par(int id, int seq, String pedido) {
+        int primeiro = (seq - 1) % ClusterStore.TOTAL_R + 1;
+        int segundo = primeiro % ClusterStore.TOTAL_R + 1;
+        // o quinto pedido usa R1 e R2, pois o 1-5 e interrompido entre os dois
+        if (seq == 5) {
+            primeiro = 1;
+            segundo = 2;
+        }
+        // clientes pares pedem o mesmo par ao contrario, para criar o risco de deadlock
+        if (id % 2 == 0) {
+            int troca = primeiro;
+            primeiro = segundo;
+            segundo = troca;
+        }
+        String par = " R" + primeiro + " R" + segundo;
+        System.out.println("PEDIDO_PAR " + pedido + par);
+        return par;
     }
 }
