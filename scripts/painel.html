@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TP3 · Painel de experimentos</title>
+<style>
+:root{
+  --bg:#F3F1EC; --card:#FFFFFF; --ink:#13263A; --ink2:#43566A; --muted:#7A8A99; --line:#E3E0D8;
+  --navy:#13263A; --teal:#0B7A6E; --teal-50:#E4F2EF; --teal-100:#C7E6E0;
+  --rust:#B5462B; --rust-50:#FBEAE4; --gold:#A87614; --gold-50:#FCF2DC;
+  --violet:#6B4FA0; --violet-50:#EFEAF7; --blue:#2F5D8A; --blue-50:#E6EEF6;
+  --shadow:0 1px 2px rgba(19,38,58,.06),0 6px 20px rgba(19,38,58,.06);
+  --mono:ui-monospace,"Cascadia Mono",Consolas,monospace; --r:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+code,.mono{font-family:var(--mono)}
+
+/* topo */
+.top{background:var(--navy);color:#fff}
+.top-in{max-width:1480px;margin:auto;padding:22px 32px 0;display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end}
+.marca small{display:block;color:#9FB3C4;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.marca h1{margin:2px 0 0;font-size:26px;font-weight:700;letter-spacing:-.4px}
+.arq{display:flex;gap:6px;margin:10px 0 0;flex-wrap:wrap}
+.arq span{font-size:12px;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.08);color:#C9D6E1}
+.status{margin-left:auto;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);padding:9px 14px;border-radius:12px;font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:#5FD3C4;box-shadow:0 0 0 4px rgba(95,211,196,.18)}
+.status.rodando .dot{background:#F2C14E;box-shadow:0 0 0 4px rgba(242,193,78,.2);animation:pulsa 1.1s infinite}
+.status.falhou .dot{background:#F08A6E;box-shadow:0 0 0 4px rgba(240,138,110,.2)}
+@keyframes pulsa{50%{opacity:.35}}
+.abas{max-width:1480px;margin:auto;padding:16px 32px 0;display:flex;gap:4px}
+.aba{border:0;background:none;color:#B8C7D4;padding:11px 16px;border-radius:10px 10px 0 0;font-weight:600;font-size:14px}
+.aba:hover{color:#fff}
+.aba.on{background:var(--bg);color:var(--ink)}
+.aba .n{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--gold);color:#fff;font-size:11px;line-height:18px}
+
+/* layout */
+.wrap{max-width:1480px;margin:auto;padding:24px 32px 60px;display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px}
+@media(max-width:980px){.wrap{grid-template-columns:1fr;padding:18px}.top-in,.abas{padding-left:18px;padding-right:18px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px 22px;margin-bottom:20px}
+.card h3{margin:0 0 4px;font-size:16px}
+.card .lead{margin:0 0 14px;color:var(--ink2);font-size:13.5px}
+.eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+
+/* lateral */
+.passo{display:flex;gap:12px;align-items:flex-start;margin-bottom:6px}
+.num{flex:none;width:26px;height:26px;border-radius:50%;background:var(--teal-50);color:var(--teal);font-weight:700;font-size:13px;display:grid;place-items:center}
+.btn{border:1px solid var(--line);background:#fff;padding:9px 14px;border-radius:10px;font-weight:600;font-size:14px;transition:.15s}
+.btn:hover{border-color:var(--teal);color:var(--teal)}
+.btn.prim{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.prim:hover{background:#09665C;color:#fff}
+.btn.lg{width:100%;padding:12px}
+.btn.parar{width:100%;color:var(--rust);border-color:#F0CFC4;background:var(--rust-50)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.cen{display:grid;gap:8px;margin:4px 0 14px}
+.opc{display:flex;gap:11px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;transition:.15s}
+.opc:hover{border-color:var(--teal-100)}
+.opc input{display:none}
+.opc .ck{flex:none;width:20px;height:20px;border-radius:6px;border:1.5px solid #C5CCD3;margin-top:1px;display:grid;place-items:center;color:#fff;font-size:13px}
+.opc:has(input:checked){border-color:var(--teal);background:var(--teal-50)}
+.opc:has(input:checked) .ck{background:var(--teal);border-color:var(--teal)}
+.opc:has(input:checked) .ck::after{content:"✓"}
+.opc b{display:block;font-size:14px}.opc small{color:var(--ink2);font-size:12.5px;line-height:1.35;display:block}
+.rep{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:14px;color:var(--ink2)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:6px 14px;font-weight:600}
+.seg button.on{background:var(--navy);color:#fff}
+.nota{font-size:12.5px;color:var(--muted);margin:10px 0 0}
+.toast{display:none;margin-top:12px;padding:10px 12px;border-radius:10px;font-size:13px;background:var(--gold-50);color:var(--gold)}
+.lista{max-height:380px;overflow:auto;margin:0 -8px}
+.grupo{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--muted);margin:12px 8px 4px;text-transform:uppercase;letter-spacing:.06em}
+.grupo button{border:0;background:none;color:var(--teal);font-size:12px;font-weight:600;text-transform:none;letter-spacing:0}
+.it{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;text-align:left;padding:6px 8px;border-radius:8px;font:13px var(--mono);color:var(--ink2)}
+.it:hover{background:#F3F5F6}.it.on{background:var(--teal-50);color:var(--teal);font-weight:600}
+.vazio-mini{font-size:12.5px;color:var(--muted);padding:2px 8px}
+
+/* veredito */
+.hero{border-radius:var(--r);padding:24px 26px;margin-bottom:20px;display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start;border:1px solid}
+.hero.ok{background:linear-gradient(135deg,#E6F4F1,#F4FAF8);border-color:var(--teal-100)}
+.hero.ruim{background:linear-gradient(135deg,#FBE9E3,#FDF5F2);border-color:#F1CBBE}
+.hero.duvida{background:linear-gradient(135deg,#FCF1DA,#FEF9EE);border-color:#EFDDB0}
+.selo{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:28px;color:#fff}
+.ok .selo{background:var(--teal)}.ruim .selo{background:var(--rust)}.duvida .selo{background:var(--gold)}
+.hero h2{margin:0;font-size:22px;letter-spacing:-.3px}
+.hero p{margin:6px 0 0;color:var(--ink2);max-width:80ch}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.chip{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--ink2)}
+.chip.c{font-family:var(--mono);font-weight:500}
+
+/* numeros */
+.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.k{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#FCFBF9}
+.k .v{font-size:28px;font-weight:700;letter-spacing:-.5px;line-height:1.1}
+.k .t{font-size:13px;font-weight:600;margin-top:4px}
+.k .d{font-size:12px;color:var(--muted);line-height:1.35;margin-top:2px}
+.k.bom .v{color:var(--teal)}.k.mau .v{color:var(--rust)}
+.sub{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:18px 0 8px}
+.sub:first-child{margin-top:0}
+
+/* explicacao */
+.explica{display:grid;gap:12px}
+.ex{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start}
+.ex .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:16px;background:var(--blue-50);color:var(--blue)}
+.ex.ok .ic{background:var(--teal-50);color:var(--teal)}.ex.mau .ic{background:var(--rust-50);color:var(--rust)}
+.ex b{display:block;font-size:14.5px}.ex span{color:var(--ink2);font-size:14px}
+
+/* linha do tempo */
+.tl{position:relative;margin:4px 0 0;padding-left:8px}
+.tl::before{content:"";position:absolute;left:21px;top:8px;bottom:8px;width:2px;background:var(--line)}
+.ev{position:relative;display:grid;grid-template-columns:28px 1fr;gap:14px;padding:7px 0}
+.ev .b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;z-index:1;background:var(--blue)}
+.ev.cli .b{background:var(--blue)}.ev.sync .b{background:var(--violet)}.ev.store .b{background:var(--teal)}
+.ev.queda .b{background:var(--rust)}.ev.erro .b{background:var(--gold)}
+.ev .q{font-size:12px;font-weight:700;color:var(--muted)}
+.ev .txt{font-size:14.5px}
+.ev .raw{font:11.5px var(--mono);color:var(--muted);margin-top:2px;word-break:break-all}
+.legenda{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin-bottom:10px}
+.legenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+
+/* Rs */
+.rs{display:grid;gap:10px}
+.r{display:grid;grid-template-columns:130px 1fr;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.r:first-child{border-top:0}
+.r .nm{font-weight:700;font-size:16px;color:var(--teal)}
+.r .nm small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.ids{display:flex;flex-wrap:wrap;gap:5px}
+.id{font:12px var(--mono);padding:3px 7px;border-radius:6px;background:#F2F4F5;color:var(--ink2)}
+.id.f{background:var(--teal);color:#fff;font-weight:600}
+
+/* logs */
+.ltabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.lt{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font:12.5px var(--mono)}
+.lt.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.busca{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.busca input{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:10px;width:240px;background:#fff}
+pre.log{margin:0;font:12.5px/1.5 var(--mono);background:#FAFAF8;border:1px solid var(--line);border-radius:12px;padding:12px 14px;max-height:420px;overflow:auto;white-space:pre-wrap}
+pre.log mark{background:#FFE7A8;border-radius:3px}
+.lr{color:var(--rust)}.lg{color:var(--teal)}
+
+/* saida */
+pre.console{margin:0;background:#0F1E2C;color:#D3E4E1;font:13px/1.55 var(--mono);border-radius:12px;padding:16px 18px;min-height:340px;max-height:620px;overflow:auto;white-space:pre-wrap}
+.console .ok{color:#7FE0CF}.console .ruim{color:#F4A089}
+
+/* tabela visao */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line)}
+tbody tr{cursor:pointer}tbody tr:hover{background:#F7F8F6}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+th.n{text-align:right}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:99px}
+.pill.ok{background:var(--teal-50);color:var(--teal)}.pill.ruim{background:var(--rust-50);color:var(--rust)}.pill.duvida{background:var(--gold-50);color:var(--gold)}
+.seletor{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.gp{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 8px 7px 14px;font-size:13.5px;font-weight:600;color:var(--ink2);transition:.15s}
+.gp:hover{border-color:var(--teal);color:var(--teal)}
+.gp span{min-width:22px;padding:1px 7px;border-radius:99px;background:#EEF0EE;color:var(--ink2);font-size:12px;text-align:center}
+.gp.on{background:var(--navy);border-color:var(--navy);color:#fff}.gp.on span{background:rgba(255,255,255,.18);color:#fff}
+
+/* guia */
+.guia{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+.guia .card{margin:0}
+.guia dl{margin:0}.guia dt{font-weight:700;margin-top:12px}.guia dt:first-child{margin-top:0}
+.guia dd{margin:2px 0 0;color:var(--ink2);font-size:14px}
+.cena{border-left:4px solid var(--teal);padding:2px 0 2px 12px;margin:12px 0}
+.cena b{display:block}.cena span{color:var(--ink2);font-size:14px}
+.vazio{text-align:center;padding:60px 20px;color:var(--muted)}
+.vazio b{display:block;font-size:18px;color:var(--ink);margin-bottom:6px}
+.esconde{display:none!important}
+
+/* ao vivo */
+.vt{display:flex;justify-content:space-between;gap:20px;align-items:flex-start}
+.relogio{text-align:right;white-space:nowrap}.relogio b{display:block;font-size:30px;font-variant-numeric:tabular-nums;letter-spacing:-.5px}.relogio span{font-size:12px;color:var(--muted)}
+.barra{height:8px;border-radius:99px;background:#EEF0EE;margin:16px 0 14px;overflow:hidden}
+.barra div{height:100%;width:0;background:linear-gradient(90deg,var(--teal),#3FB4A6);border-radius:99px;transition:width .6s}
+.fases{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.fase{font-size:12px;font-weight:600;color:var(--muted);padding:8px 8px 6px;border-top:3px solid #E5E7E4;line-height:1.3}
+.fase.feita{color:var(--teal);border-color:var(--teal)}
+.fase.agora{color:var(--ink);border-color:var(--gold)}
+.fase.agora::before{content:"● ";color:var(--gold);animation:pulsa 1.1s infinite}
+@media(max-width:1100px){.fases{grid-template-columns:repeat(4,1fr)}}
+.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.vgrid .card{margin-bottom:20px}
+@media(max-width:1200px){.vgrid{grid-template-columns:1fr}}
+.psub{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:12px 0 6px}
+.procs{display:flex;gap:8px;flex-wrap:wrap}
+.pr{min-width:86px;padding:9px 11px;border-radius:10px;border:1.5px solid var(--line);background:#FAFAF8;font-size:13px;font-weight:700;transition:.3s}
+.pr small{display:block;font-weight:500;font-size:11.5px;color:var(--muted)}
+.pr.s-subindo{border-color:#B9CCE0;background:var(--blue-50)}
+.pr.s-pronto{border-color:var(--teal-100);background:var(--teal-50);color:var(--teal)}
+.pr.s-armado{border-color:#EFD49A;background:var(--gold-50);color:var(--gold)}
+.pr.s-caiu{border-color:#EDB7A7;background:var(--rust-50);color:var(--rust)}
+.pr.s-caiu small{color:var(--rust)}
+.leg2{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;font-size:12px;color:var(--ink2)}
+.leg2 i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1.5px solid var(--line);background:#FAFAF8}
+.leg2 i.s-subindo{background:var(--blue-50);border-color:#B9CCE0}.leg2 i.s-pronto{background:var(--teal-50);border-color:var(--teal-100)}
+.leg2 i.s-armado{background:var(--gold-50);border-color:#EFD49A}.leg2 i.s-caiu{background:var(--rust-50);border-color:#EDB7A7}
+.cl{display:grid;grid-template-columns:78px 1fr 120px;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.cl:first-child{border-top:0}
+.cl b{font-size:14px}.cl .meta{font-size:12.5px;color:var(--ink2);text-align:right}
+.trilha{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.trilha span{height:14px;border-radius:4px;background:#EDEFEC}
+.trilha span.f{background:var(--teal)}.trilha span.w{background:var(--gold);animation:pulsa 1.1s infinite}
+.rsvivo{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.rv{border:1.5px solid var(--line);border-radius:12px;padding:12px;text-align:center;transition:.25s;background:#FAFAF8}
+.rv b{display:block;font-size:18px}.rv .oc{font-size:28px;font-weight:800;line-height:1.1;margin:4px 0}
+.rv small{display:block;font:12px var(--mono);color:var(--muted);min-height:16px}
+.rv.on{border-color:var(--violet);background:var(--violet-50)}.rv.on .oc{color:var(--violet)}
+.rv.bad{border-color:var(--rust);background:var(--rust-50)}.rv.bad .oc{color:var(--rust)}
+.obsrod{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-size:13.5px;color:var(--ink2)}
+.obsrod b{color:var(--ink)}
+.feed{max-height:380px;overflow:auto;display:grid;gap:2px}
+.fe{display:grid;grid-template-columns:86px 1fr;gap:10px;padding:6px 8px;border-radius:8px;font-size:13.5px}
+.fe.novo{animation:entra 1.6s}
+.fe:hover{background:#F6F7F5}
+.fe .pp{font:11.5px var(--mono);font-weight:700;padding:2px 6px;border-radius:6px;text-align:center;background:#EEF0EE;color:var(--ink2);align-self:start}
+.fe.ok .pp{background:var(--teal-50);color:var(--teal)}.fe.aviso .pp{background:var(--gold-50);color:var(--gold)}
+.fe.queda .pp{background:var(--rust-50);color:var(--rust)}.fe.info .pp{background:var(--blue-50);color:var(--blue)}
+.fe .raw{display:block;font:11px var(--mono);color:var(--muted);margin-top:1px;word-break:break-all}
+@keyframes entra{from{background:var(--gold-50)}to{background:transparent}}
+details summary{cursor:pointer;list-style:none}details summary::-webkit-details-marker{display:none}
+details summary::before{content:"▸ ";color:var(--muted)}details[open] summary::before{content:"▾ "}
+</style></head><body>
+
+<header class="top">
+ <div class="top-in">
+  <div class="marca"><small>BCC362 · Sistemas Distribuídos · TP3</small><h1>Replicação e tolerância a falhas</h1>
+   <div class="arq"><span>5 clientes</span><span>5 Cluster Sync · locks</span><span>3 Cluster Store · IMap com 2 backups</span><span>observador :7000</span></div></div>
+  <div class="status" id="status"><span class="dot"></span><span id="statusTxt">Parado</span></div>
+ </div>
+ <nav class="abas">
+  <button class="aba on" data-v="visao">Visão geral</button>
+  <button class="aba" data-v="rodada">Rodada</button>
+  <button class="aba" data-v="saida">Saída ao vivo<span class="n esconde" id="nVivo">●</span></button>
+  <button class="aba" data-v="guia">Como ler os resultados</button>
+ </nav>
+</header>
+
+<div class="wrap">
+<aside>
+ <div class="card">
+  <p class="eyebrow">1 · Preparar</p>
+  <div class="row"><button class="btn" onclick="rodar('compilar')">Compilar</button><button class="btn" onclick="rodar('testar')">Testar verificador</button><button class="btn" onclick="arquivar()">Arquivar rodadas</button></div>
+  <p class="nota" id="dicaPrep"></p>
+ </div>
+ <div class="card">
+  <p class="eyebrow">2 · Rodar cenários de queda</p>
+  <div class="cen" id="cen">
+   <label class="opc"><input type="checkbox" value="normal" checked><span class="ck"></span><span><b>Sem queda</b><small>Controle: ninguém cai.</small></span></label>
+   <label class="opc"><input type="checkbox" value="ocioso"><span class="ck"></span><span><b>Dono cai antes da carga</b><small>O dono do R5 é desligado antes dos pedidos.</small></span></label>
+   <label class="opc"><input type="checkbox" value="recebido"><span class="ck"></span><span><b>Dono cai no meio</b><small>Morre ao receber o 1-5, antes de gravar.</small></span></label>
+   <label class="opc"><input type="checkbox" value="propagacao" checked><span class="ck"></span><span><b>Backup cai na cópia</b><small>O dono grava o 1-5, um backup morre antes de copiar.</small></span></label>
+  </div>
+  <div class="rep">Repetições <div class="seg" id="seg"><button class="on">1</button><button>2</button><button>3</button></div></div>
+  <button class="btn prim lg" onclick="rodarCenarios()">▶ Rodar cenários</button>
+  <p class="nota">Cada rodada sobe os 13 processos do zero, manda 50 pedidos e confere as 3 cópias. Uns 45 s por rodada.</p>
+ </div>
+ <div class="card">
+  <p class="eyebrow">3 · Outros testes</p>
+  <div style="display:grid;gap:8px">
+   <button class="btn" onclick="rodar('pares')">Pedidos com dois Rs <span style="color:var(--muted);font-weight:500">· normal + interrupção</span></button>
+   <button class="btn" onclick="rodar('backups')">Sem backup × dois backups</button>
+   <button class="btn parar" id="btParar" onclick="parar()" disabled>■ Parar o que está rodando</button>
+  </div>
+  <div class="toast" id="toast"></div>
+ </div>
+ <div class="card">
+  <p class="eyebrow">Rodadas</p>
+  <div class="lista" id="lista"></div>
+ </div>
+</aside>
+
+<main>
+ <!-- VISAO GERAL -->
+ <section id="v-visao">
+  <div class="card">
+   <h3>Todas as rodadas de uma pasta</h3>
+   <p class="lead">Cada linha é uma rodada. Clique para ver os detalhes e a explicação.</p>
+   <div class="seletor" id="seletor"></div>
+   <div id="tabela"></div>
+  </div>
+ </section>
+
+ <!-- RODADA -->
+ <section id="v-rodada" class="esconde">
+  <div id="detalhe"><div class="card vazio"><b>Nenhuma rodada aberta</b>Escolha uma rodada na lista ao lado ou na visão geral.</div></div>
+ </section>
+
+ <!-- SAIDA -->
+ <section id="v-saida" class="esconde">
+  <div class="card" id="vivoTopo">
+   <div class="vt">
+    <div><p class="eyebrow" style="margin:0">Agora</p><h3 id="vivoTitulo" style="font-size:20px">Nada rodando</h3>
+     <p class="lead" id="vivoSub" style="margin:2px 0 0">Escolha um cenário na lateral e clique em Rodar.</p></div>
+    <div class="relogio"><b id="vivoSeg">0 s</b><span>tempo do script</span></div>
+   </div>
+   <div class="barra"><div id="vivoBarra"></div></div>
+   <div class="fases" id="fases"></div>
+  </div>
+
+  <div class="vgrid">
+   <div class="card">
+    <h3>Processos</h3><p class="lead">Cada quadrado é um processo da rodada atual.</p>
+    <div class="psub">Cluster Store · dados</div><div class="procs" id="pStore"></div>
+    <div class="psub">Cluster Sync · locks</div><div class="procs" id="pSync"></div>
+    <div class="psub">Apoio</div><div class="procs" id="pApoio"></div>
+    <div class="leg2"><span><i class="s-parado"></i>desligado</span><span><i class="s-subindo"></i>subindo</span><span><i class="s-pronto"></i>pronto</span><span><i class="s-armado"></i>armado p/ cair</span><span><i class="s-caiu"></i>caiu</span></div>
+   </div>
+   <div class="card">
+    <h3>Clientes</h3><p class="lead">Pedidos confirmados de 10. Laranja: esperando resposta.</p>
+    <div id="clientes"></div>
+   </div>
+  </div>
+
+  <div class="vgrid">
+   <div class="card">
+    <h3>Observador: quem está dentro de cada R</h3><p class="lead">Atualiza a cada segundo e meio. Nunca pode passar de 1.</p>
+    <div class="rsvivo" id="rsVivo"></div>
+    <div class="obsrod" id="obsRod"></div>
+   </div>
+   <div class="card">
+    <h3>Acontecimentos</h3><p class="lead">O que importa nos logs, traduzido. O mais novo em cima.</p>
+    <div class="feed" id="feed"><p class="nota">Ainda nada.</p></div>
+   </div>
+  </div>
+
+  <div class="card">
+   <details id="detConsole"><summary><b id="tituloSaida">Saída do script</b> <span class="nota" style="margin-left:8px">texto bruto do terminal</span></summary>
+   <pre class="console" id="console" style="margin-top:12px">Nada rodando ainda.</pre></details>
+  </div>
+ </section>
+
+ <!-- GUIA -->
+ <section id="v-guia" class="esconde">
+  <div class="guia">
+   <div class="card">
+    <h3>O que o TP3 quer provar</h3>
+    <p class="lead">Três garantias, mesmo quando um Store cai no pior momento.</p>
+    <dl>
+     <dt>1. Nada confirmado se perde</dt><dd>Se o cliente recebeu COMMITTED, o pedido tem que estar na lista final dos três Stores. Quem garante são os 2 backups síncronos: o Sync só confirma depois que as cópias responderam.</dd>
+     <dt>2. Nada é contado duas vezes</dt><dd>O cliente reenvia com o mesmo número (ex.: 1-5). Antes de gravar, o Store procura esse número na lista; se já está lá, responde REPETIDO e não grava de novo.</dd>
+     <dt>3. Um Sync por vez em cada R</dt><dd>Cada R tem seu FencedLock. O observador conta quantos Syncs estão dentro de cada R e prova que nunca passou de 1.</dd>
+    </dl>
+   </div>
+   <div class="card">
+    <h3>Os cenários</h3>
+    <p class="lead">Todo teste derruba algo no pedido 1-5, que sempre cai no R5.</p>
+    <div class="cena"><b>Sem queda</b><span>Controle. Mostra os números normais para comparar.</span></div>
+    <div class="cena"><b>Dono cai antes da carga</b><span>O dono do R5 morre antes do primeiro pedido. Um backup vira dono e tudo segue.</span></div>
+    <div class="cena"><b>Dono cai no meio</b><span>O dono morre ao receber o 1-5, sem gravar. O cliente reenvia e o novo dono grava.</span></div>
+    <div class="cena" style="border-color:var(--rust)"><b>Backup cai na cópia (o mais difícil)</b><span>O dono já gravou, mas faltou uma cópia. O Sync não confirma, o cliente reenvia e o Store responde REPETIDO.</span></div>
+    <div class="cena" style="border-color:var(--violet)"><b>Pedidos com dois Rs</b><span>Lock de menor número primeiro: sem deadlock. Cada pedido aparece uma vez em cada um dos dois Rs.</span></div>
+    <div class="cena" style="border-color:var(--gold)"><b>Sem backup × dois backups</b><span>Sem cópia, o que só o dono tinha some quando ele cai. Com 2 backups, nada some.</span></div>
+   </div>
+   <div class="card">
+    <h3>Os números da rodada</h3>
+    <dl>
+     <dt>Confirmados</dt><dd>Pedidos que receberam COMMITTED. Numa rodada completa: 5 clientes × 10 = 50.</dd>
+     <dt>Reenvios</dt><dd>Vezes em que um cliente ficou 4 s sem resposta e mandou o mesmo número de novo. Os primeiros pedidos de cada cliente às vezes estouram porque o grupo do lock ainda está aquecendo; o 1-5 reenvia por causa da queda.</dd>
+     <dt>Perdas</dt><dd>Pedidos confirmados que não estão na lista final. Tem que ser 0.</dd>
+     <dt>Repetidos</dt><dd>Vezes em que um pedido aparece a mais na lista. Tem que ser 0.</dd>
+     <dt>Latência mediana</dt><dd>Metade dos pedidos foi confirmada até esse tempo. É o caso comum: poucos milissegundos.</dd>
+     <dt>Latência p95</dt><dd>95% dos pedidos foram confirmados até esse tempo. Fica perto de 4–5 s porque inclui os pedidos que esperaram o tempo limite e foram reenviados.</dd>
+    </dl>
+   </div>
+   <div class="card">
+    <h3>Os tempos da queda e o observador</h3>
+    <dl>
+     <dt>Tempo sem atender</dt><dd>Intervalo sem nenhuma confirmação em volta da queda: da última confirmação antes até a primeira depois.</dd>
+     <dt>Tempo de recuperação</dt><dd>Da queda até a primeira confirmação seguinte. Pode vir de outro R que nem foi afetado.</dd>
+     <dt>Por que o “dono cai antes” tem asterisco</dt><dd>Não existe confirmação antes da queda, então os dois tempos contam a partir da queda e incluem ligar os clientes.</dd>
+     <dt>Máximo de Syncs no mesmo R</dt><dd>Maior número de Syncs dentro de um mesmo R ao mesmo tempo. 1 prova a exclusão mútua.</dd>
+     <dt>Rs diferentes ao mesmo tempo</dt><dd>Quantos Rs estavam sendo escritos em paralelo. Acima de 1 mostra que um lock por R deixa o sistema trabalhar em paralelo.</dd>
+     <dt>Selo “não dá para avaliar”</dt><dd>As três cópias finais não bateram ou faltou alguma. Quase sempre é rodada interrompida no meio.</dd>
+    </dl>
+   </div>
+  </div>
+ </section>
+</main>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let fim=0, atual=null, arq=null, base=null, rep=1, ultimaLista='', estavaRodando=false;
+
+async function api(u,d){const r=await fetch(u,d?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}:{});const j=await r.json();if(!r.ok)throw new Error(j.erro||'erro');return j}
+function aviso(t){const a=$('#toast');a.textContent=t;a.style.display=t?'block':'none';clearTimeout(aviso.t);if(t)aviso.t=setTimeout(()=>aviso(''),7000)}
+function ver(v){$$('.aba').forEach(a=>a.classList.toggle('on',a.dataset.v===v));['visao','rodada','saida','guia'].forEach(x=>$('#v-'+x).classList.toggle('esconde',x!==v))}
+$$('.aba').forEach(a=>a.onclick=()=>ver(a.dataset.v));
+$$('#seg button').forEach((b,i)=>b.onclick=()=>{rep=i+1;$$('#seg button').forEach(x=>x.classList.toggle('on',x===b))});
+
+async function rodar(acao,extra){try{fim=0;$('#console').textContent='';await api('/api/rodar',{acao,...extra});ver('saida');estado()}catch(e){aviso(e.message)}}
+function rodarCenarios(){rodar('cenarios',{cenarios:$$('#cen input:checked').map(i=>i.value),repeticoes:rep})}
+async function parar(){if(!confirm('Parar o script e encerrar os processos Java desta rodada?'))return;await api('/api/parar',{});aviso('Parando…')}
+async function arquivar(){try{const r=await api('/api/arquivar',{});aviso(r.mensagem);ultimaLista='';await estado();carregarVisao()}catch(e){aviso(e.message)}}
+
+/* ---------- cenario a partir do nome ---------- */
+function cenario(nome){
+ const C={
+  'normal':['Sem queda','Ninguém cai. É o controle: mostra o comportamento normal para comparar com as quedas.'],
+  'ocioso':['Dono cai antes da carga','O dono do R5 foi desligado antes de os clientes começarem. Um backup, que já tinha a cópia, virou dono antes do primeiro pedido.'],
+  'recebido':['Dono cai no meio da carga','O dono do R5 morreu ao receber o pedido 1-5, antes de gravar. O Sync ficou sem resposta, o cliente 1 esperou 4 s e reenviou o mesmo 1-5, e o novo dono gravou.'],
+  'propagacao':['Backup cai durante a cópia','O dono gravou o 1-5, mas um backup morreu antes de copiar. Como faltou a confirmação da cópia, o Sync não respondeu COMMITTED. O cliente reenviou o 1-5 e o Store, que já tinha o número, respondeu REPETIDO sem gravar de novo.'],
+  'pares-normal':['Pedidos com dois Rs','Cada pedido grava em dois Rs. O Sync pega sempre o lock de menor número primeiro, então ninguém fica esperando em círculo (sem deadlock). Cada pedido deve aparecer uma vez em cada um dos seus dois Rs.'],
+  'pares-interrupcao':['Dois Rs, interrompido no meio','O Sync parou de propósito depois de gravar o primeiro R do 1-5. O cliente reenviou: o primeiro R respondeu REPETIDO e o segundo gravou. No fim, o 1-5 está uma vez em cada R.'],
+  'backup-0':['Sem backup, dono cai','O mapa não tem cópias. Quando o dono cai, o que só ele guardava some, inclusive pedidos já confirmados. Mostra por que os backups são necessários.'],
+  'backup-2':['Dois backups, dono cai','Mesmo teste do “sem backup”, agora com 2 backups síncronos. O backup vira dono com a lista completa e nada se perde.']};
+ for(const k of Object.keys(C).sort((a,b)=>b.length-a.length)) if(nome.includes('-'+k)) return {k,titulo:C[k][0],texto:C[k][1]};
+ return {k:'?',titulo:nome,texto:''};
+}
+const temQueda=k=>['ocioso','recebido','propagacao','backup-0','backup-2'].includes(k);
+const ms=v=>v==null||v==='-'||v==='?'?null:Number(v);
+const fmt=v=>v==null?'—':(v>=1000?(v/1000).toFixed(1).replace('.',',')+' s':(Math.round(v*10)/10).toString().replace('.',',')+' ms');
+function veredito(r){
+ if(!r.copias_iguais||r.perdas==null) return 'duvida';
+ const p=Array.isArray(r.perdas)?r.perdas.length:r.perdas;
+ return p===0&&r.extras===0?'ok':'ruim';
+}
+
+/* ---------- estado e lista ---------- */
+async function estado(){
+ const e=await api('/api/estado');
+ const s=$('#status');s.className='status'+(e.rodando?' rodando':(e.codigo&&e.codigo!==0?' falhou':''));
+ $('#statusTxt').textContent=e.rodando?`Rodando · ${e.nome} · ${e.segundos}s`:(e.codigo===null?'Parado':(e.codigo===0?`Terminou · ${e.nome}`:`Falhou · ${e.nome}`));
+ $('#btParar').disabled=!e.rodando; $('#nVivo').classList.toggle('esconde',!e.rodando);
+ $('#tituloSaida').textContent=e.nome?`Saída do script · ${e.nome}`:'Saída do script';
+ $('#vivoSeg').textContent=e.segundos?(e.segundos>=60?Math.floor(e.segundos/60)+' min '+(e.segundos%60)+' s':e.segundos+' s'):'0 s';
+ $('#dicaPrep').textContent=(e.compilado?'✓ Código compilado. ':'Ainda não compilado: clique em Compilar. ')+(e.existe_rodadas?'Antes de repetir um cenário já rodado, clique em Arquivar rodadas.':'');
+ const html=e.rodadas.map(g=>{const b=g.itens[0]?g.itens[0].split('/').slice(0,-1).join('/'):'';
+  return `<div class="grupo"><span>${esc(g.grupo)}</span>${b?`<button data-b="${esc(b)}">ver todas</button>`:''}</div>`+
+  (g.itens.length?g.itens.map(c=>`<button class="it${c===atual?' on':''}" data-c="${esc(c)}">${esc(c.split('/').pop())}</button>`).join(''):'<div class="vazio-mini">nenhuma ainda</div>')}).join('');
+ if(html!==ultimaLista){ultimaLista=html;$('#lista').innerHTML=html;
+  $$('.it').forEach(b=>b.onclick=()=>abrir(b.dataset.c));
+  $$('.grupo button').forEach(b=>b.onclick=()=>{base=b.dataset.b;ver('visao');carregarVisao()});
+  montarSeletor(e.rodadas)}
+ const o=await api('/api/saida?de='+fim);
+ if(o.texto){const c=$('#console');if(fim===0)c.innerHTML='';c.innerHTML+=o.texto.split('\n').map(l=>{const h=esc(l);return /sobreposicoes=0|codigo 0|Testes concluidos|pedidos, \d+ incrementos/.test(l)?`<span class="ok">${h}</span>`:/Traceback|Error|codigo -?[1-9]|Erro/.test(l)?`<span class="ruim">${h}</span>`:h}).join('\n');c.scrollTop=c.scrollHeight}
+ fim=o.fim;
+ if(estavaRodando&&!e.rodando){carregarVisao()} estavaRodando=e.rodando;
+}
+
+/* ---------- visao geral ---------- */
+function montarSeletor(grupos){
+ const bases=grupos.filter(g=>g.itens.length).map(g=>({nome:g.grupo,dica:g.dica,n:g.itens.length,b:g.itens[0].split('/').slice(0,-1).join('/')}));
+ if(!base&&bases.length) base=bases[0].b;
+ $('#seletor').innerHTML=bases.map(x=>`<button class="gp${x.b===base?' on':''}" data-b="${esc(x.b)}" title="${esc(x.dica||'')}">${esc(x.nome)}<span>${x.n}</span></button>`).join('');
+ $$('#seletor .gp').forEach(b=>b.onclick=()=>{base=b.dataset.b;$$('#seletor .gp').forEach(x=>x.classList.toggle('on',x===b));carregarVisao()});
+ if(!$('#tabela').dataset.ok) carregarVisao();
+}
+async function carregarVisao(){
+ if(!base){$('#tabela').innerHTML='<div class="vazio"><b>Nenhuma rodada ainda</b>Rode um cenário pela lateral.</div>';return}
+ $('#tabela').innerHTML='<p class="nota">Carregando…</p>';$('#tabela').dataset.ok=1;
+ const linhas=await api('/api/visao?base='+encodeURIComponent(base));
+ if(!linhas.length){$('#tabela').innerHTML='<div class="vazio"><b>Pasta vazia</b>Nenhuma rodada nesta pasta.</div>';return}
+ const ok=linhas.filter(r=>veredito(r)==='ok').length, conf=linhas.reduce((a,r)=>a+r.confirmados,0), ree=linhas.reduce((a,r)=>a+r.reenvios,0);
+ const perd=linhas.reduce((a,r)=>a+(r.perdas||0),0), rep=linhas.reduce((a,r)=>a+(r.extras||0),0);
+ const resumo=`<div class="kgrid" style="margin-bottom:18px">
+  ${k(linhas.length,'rodadas',`${ok} sem perda nem repetição`)}${k(conf,'pedidos confirmados','somando todas as rodadas')}
+  ${k(ree,'reenvios','cliente mandou o mesmo número de novo')}${k(perd,'perdas','confirmados que sumiram',perd===0?'bom':'mau')}${k(rep,'repetidos','pedidos contados a mais',rep===0?'bom':'mau')}</div>`;
+ $('#tabela').innerHTML=resumo+`<table><thead><tr><th>Rodada</th><th>Cenário</th><th>Resultado</th><th class="n">Confirm.</th><th class="n">Reenvios</th><th class="n">Mediana</th><th class="n">p95</th><th class="n">Sem atender</th><th class="n">Observador</th></tr></thead><tbody>`+
+  linhas.map(r=>{const v=veredito(r),c=cenario(r.nome),o=r.observador;
+   return `<tr data-c="${esc(r.caminho)}"><td class="mono">${esc(r.nome)}</td><td>${esc(c.titulo)}</td>
+   <td>${v==='ok'?'<span class="pill ok">✓ sem perda nem repetido</span>':v==='ruim'?`<span class="pill ruim">✕ ${r.perdas} perdas · ${r.extras} repetidos</span>`:'<span class="pill duvida">? não dá para avaliar</span>'}</td>
+   <td class="n">${r.confirmados}</td><td class="n">${r.reenvios}</td><td class="n">${fmt(r.mediana)}</td><td class="n">${fmt(r.p95)}</td>
+   <td class="n">${r.intervalo==='-'?'—':fmt(ms(r.intervalo))}</td><td class="n">${o&&o.maximo_por_r?(o.maximo_por_r==='1'?'✓ 1 por R':'✕ '+o.maximo_por_r+' por R'):'—'}</td></tr>`}).join('')+'</tbody></table>';
+ $$('#tabela tbody tr').forEach(t=>t.onclick=()=>abrir(t.dataset.c));
+}
+function k(v,t,d,cls){return `<div class="k ${cls||''}"><div class="v">${v??'?'}</div><div class="t">${t}</div>${d?`<div class="d">${d}</div>`:''}</div>`}
+
+/* ---------- rodada ---------- */
+function frases(r,c){
+ const out=[], n=r.confirmados, p=r.perdas?r.perdas.length:null, o=r.observador;
+ if(!r.copias_iguais) out.push(['duvida','?','As cópias não bateram','As listas finais dos três Stores não ficaram iguais ou faltou ler alguma. Sem isso não dá para conferir perdas e repetições. Quase sempre é uma rodada interrompida no meio.']);
+ else if(p===0&&r.extras===0) out.push(['ok','✓','Nada se perdeu e nada duplicou',`Os ${n} pedidos que receberam COMMITTED estão na lista final dos três Stores${r.por_id===2?', cada um uma vez em cada um dos seus dois Rs':', cada um exatamente uma vez'}.`]);
+ else { if(p) out.push(['mau','✕',`${p} pedidos confirmados sumiram`,c.k==='backup-0'?'Era esperado: sem backup, o que só o dono guardava foi embora com ele. É o contraste com o teste de dois backups.':`Perdidos: ${r.perdas.slice(0,12).join(', ')}${p>12?'…':''}.`]);
+        if(r.extras) out.push(['mau','✕',`${r.extras} repetições`,'Algum pedido foi gravado a mais do que devia.']); }
+ if(r.reenvios===0) out.push(['','↻','Nenhum reenvio','Todo pedido foi respondido na primeira tentativa.']);
+ else out.push(['','↻',`${r.reenvios} reenvios`,`O cliente reenvia quando fica 4 s sem resposta, sempre com o mesmo número. ${temQueda(c.k)||c.k==='pares-interrupcao'?'O reenvio do 1-5 vem da falha provocada; ':''}os primeiros pedidos de cada cliente às vezes também estouram, enquanto o grupo do lock ainda está aquecendo. Como o número é o mesmo, reenviar não duplica.`]);
+ if(r.mediana!=null) out.push(['','⏱',`Pedido típico: ${fmt(r.mediana)}`,`Metade dos pedidos foi confirmada em até ${fmt(r.mediana)}. O p95 de ${fmt(r.p95)} é alto porque pega justamente os pedidos que esperaram os 4 s e foram reenviados.`]);
+ if(r.intervalo&&r.intervalo!=='-'&&r.intervalo!=='?'){
+  if(c.k==='ocioso') out.push(['','⚡',`Volta em ${fmt(ms(r.recuperacao))} depois da queda`,'Como o dono caiu antes de qualquer pedido, não existe confirmação anterior: os dois tempos contam da queda e incluem ligar os clientes (é o asterisco do slide 13).']);
+  else out.push(['','⚡',`Só ${fmt(ms(r.intervalo))} sem confirmar nada`,`Em volta da queda, o sistema passou ${fmt(ms(r.intervalo))} sem nenhuma confirmação e voltou a confirmar ${fmt(ms(r.recuperacao))} depois dela. Os outros Rs continuaram funcionando; só o pedido atingido esperou o reenvio.`]);
+ } else if(!temQueda(c.k)) out.push(['','⚡','Sem queda, sem tempo de recuperação','Os campos “sem atender” e “recuperação” só existem quando algo cai.']);
+ if(o&&o.maximo_por_r) out.push([o.maximo_por_r==='1'&&o.sobreposicoes==='0'?'ok':'mau','🔒',o.maximo_por_r==='1'?'Um Sync por vez em cada R':'Dois Syncs no mesmo R!',
+   o.maximo_por_r==='1'?`O observador registrou ${o.entradas} entradas e nunca viu dois Syncs dentro do mesmo R. Até ${o.rs_ao_mesmo_tempo} Rs diferentes foram usados ao mesmo tempo: um lock por R deixa o resto trabalhar em paralelo.`:`O observador viu ${o.sobreposicoes} sobreposições.`]);
+ else out.push(['','🔒','Sem dados do observador','Esta rodada foi gravada antes do observador existir.']);
+ return out;
+}
+function traduz(p){
+ const l=p.linha, a=p.arquivo, st=a.startsWith('store')?'Store '+a[5]:(a.startsWith('retorno')?'Store que voltou':''); let m;
+ if(a==='cliente1.log'){
+  if(m=l.match(/^ENVIO \S+ (\d+)/)) return ['cli','C',`Cliente 1 manda o pedido 1-5 (tentativa ${m[1]})`];
+  if(/^DESCONHECIDO/.test(l)) return ['erro','C',/Timeout|timed out/.test(l)?'Cliente 1 fica 4 s sem resposta e vai reenviar o mesmo número':'Conexão fechou sem resposta; cliente 1 vai reenviar'];
+  if(m=l.match(/resposta_ms=(\d+)/)) return ['cli','C',`Cliente 1 recebe COMMITTED, ${fmt(+m[1])} depois do primeiro envio`];
+ }
+ if(a.startsWith('sync')){
+  if(m=l.match(/^ACQUIRE R(\d) \S+ fence=(\d+).*:58(\d\d)/)) return ['sync','S',`Sync 1 pega o lock do R${m[1]} (fence ${m[2]}) e manda o Store ${+m[3]} gravar`];
+  if(m=l.match(/^GRAVADO \S+ versao=(\d+)/)) return ['sync','S',`Sync 1 recebe a confirmação do dono e dos backups: 1-5 na posição ${m[1]}`];
+  if(/backup acks|Indeterminate/.test(l)) return ['erro','S','Sync 1 recebe erro: faltou a confirmação de um backup. Não responde COMMITTED'];
+  if(/^PAR_INTERROMPIDO/.test(l)) return ['erro','S','Sync 1 para de propósito entre as duas escritas do par'];
+  if(m=l.match(/^PAR \S+ (R\d) (R\d) ordem=(\S+)/)) return ['sync','S',`Sync 1 recebe o par ${m[1]} + ${m[2]} e trava na ordem ${m[3].replace(',',' → ')}`];
+  if(m=l.match(/^LOCK_PAR \S+ (R\d)/)) return ['sync','S',`Sync 1 pega o lock do ${m[1]}`];
+ }
+ if(st){
+  if(m=l.match(/^APLICADO (R\d) \S+ versao=(\d+) copia=(\w+)/)) return ['store',st.slice(-1)==='u'?'↺':st.slice(-1),m[3]==='true'?`${st} (backup) copia o 1-5 no ${m[1]}`:`${st} (dono) grava o 1-5 no ${m[1]}, posição ${m[2]}`];
+  if(m=l.match(/^REPETIDO \S+ (\d+)/)) return ['store',st.slice(-1)==='u'?'↺':st.slice(-1),`${st} vê que o 1-5 já está na lista (posição ${m[1]}) e não grava de novo`];
+  if(m=l.match(/^QUEDA (\S+)/)) return ['queda','✕',`${st} cai de propósito (${m[1]==='ocioso'?'antes da carga':m[1]==='recebido'?'ao receber o 1-5':m[1]==='propagacao'?'durante a cópia do 1-5':m[1]})`];
+  if(/ARMADO/.test(l)) return ['erro',st.slice(-1),`${st} é armado para cair no 1-5`];
+ }
+ return [a.startsWith('cliente')?'cli':a.startsWith('sync')?'sync':'store','·',l];
+}
+async function abrir(c){
+ atual=c;ultimaLista='';estado();ver('rodada');
+ $('#detalhe').innerHTML='<div class="card vazio">Carregando…</div>';
+ const r=await api('/api/rodada?caminho='+encodeURIComponent(c)), cen=cenario(r.nome), v=veredito(r);
+ const tit={ok:'Nenhum pedido confirmado se perdeu e nenhum foi contado duas vezes',ruim:'Houve perda ou repetição nesta rodada',duvida:'Não dá para avaliar esta rodada'}[v];
+ const o=r.observador;
+ const quedaChip=r.queda?`<span class="chip c">✕ ${esc(r.queda.linha.split(' ').slice(0,3).join(' '))} · ${esc(r.queda.arquivo.replace('.log',''))}</span>`:'';
+ const ex=frases(r,cen).map(([cl,ic,b,t])=>`<div class="ex ${cl}"><div class="ic">${ic}</div><div><b>${esc(b)}</b><span>${esc(t)}</span></div></div>`).join('');
+ const hist=r.historia.length?r.historia.map(p=>{const [cl,b,t]=traduz(p);return `<div class="ev ${cl}"><div class="b">${esc(b)}</div><div><div class="q">${esc(p.arquivo.replace('.log',''))}</div><div class="txt">${esc(t)}</div><div class="raw">${esc(p.linha)}</div></div></div>`}).join(''):'<p class="nota">Nenhuma linha sobre o 1-5 nesta rodada.</p>';
+ const rs=Object.keys(r.recursos).sort().map(x=>{const d=r.donos[x];return `<div class="r"><div class="nm">${x}<small>${d?`dono: Store ${d.store}`:''}</small><small>${r.recursos[x].length} pedidos</small></div><div class="ids">${r.recursos[x].map(i=>`<span class="id${i==='1-5'?' f':''}">${esc(i)}</span>`).join('')}</div></div>`}).join('');
+ $('#detalhe').innerHTML=`
+ <div class="hero ${v}"><div class="selo">${v==='ok'?'✓':v==='ruim'?'✕':'?'}</div><div>
+  <p class="eyebrow" style="margin:0 0 4px">${esc(cen.titulo)}</p><h2>${tit}</h2><p>${esc(cen.texto)}</p>
+  <div class="chips"><span class="chip c">${esc(r.caminho)}</span>${quedaChip}<span class="chip">cópias lidas: ${esc(r.finais.map(f=>f.replace('.final','')).join(', ')||'nenhuma')}</span></div></div></div>
+
+ <div class="card"><h3>Em números</h3><p class="lead">O que o verificador contou nesta rodada.</p>
+  <div class="sub">Correção</div><div class="kgrid">
+   ${k(r.confirmados,'confirmados','receberam COMMITTED')}
+   ${k(r.perdas?r.perdas.length:'?','perdas','confirmados que sumiram',r.perdas&&!r.perdas.length?'bom':'mau')}
+   ${k(r.extras??'?','repetidos','contados a mais',r.extras===0?'bom':'mau')}
+   ${k(r.reenvios,'reenvios','mesmo número mandado de novo')}</div>
+  <div class="sub">Tempo</div><div class="kgrid">
+   ${k(fmt(r.mediana),'latência mediana','pedido típico')}
+   ${k(fmt(r.p95),'latência p95','inclui quem esperou 4 s')}
+   ${k(r.intervalo==='-'?'—':fmt(ms(r.intervalo)),'tempo sem atender','sem confirmação na queda')}
+   ${k(r.recuperacao==='-'?'—':fmt(ms(r.recuperacao)),'tempo de recuperação','da queda à próxima confirmação')}</div>
+  ${o&&o.maximo_por_r?`<div class="sub">Observador</div><div class="kgrid">
+   ${k(o.maximo_por_r,'Syncs no mesmo R','máximo ao mesmo tempo',o.maximo_por_r==='1'?'bom':'mau')}
+   ${k(o.sobreposicoes,'sobreposições','dois dentro do mesmo R',o.sobreposicoes==='0'?'bom':'mau')}
+   ${k(o.rs_ao_mesmo_tempo,'Rs em paralelo','Rs diferentes ao mesmo tempo')}
+   ${k(o.entradas,'entradas','avisos BEGIN recebidos')}</div>`:''}
+ </div>
+
+ <div class="card"><h3>O que esses números querem dizer</h3><p class="lead">Leitura da rodada em palavras.</p><div class="explica">${ex}</div></div>
+
+ <div class="card"><h3>A história do pedido 1-5</h3><p class="lead">O pedido em que a falha é provocada, contado por cada processo. Agrupado por processo: cliente, depois Sync, depois Stores.</p>
+  <div class="legenda"><span><i style="background:var(--blue)"></i>Cliente</span><span><i style="background:var(--violet)"></i>Sync</span><span><i style="background:var(--teal)"></i>Store</span><span><i style="background:var(--rust)"></i>Queda</span><span><i style="background:var(--gold)"></i>Sem resposta / erro</span></div>
+  <div class="tl">${hist}</div></div>
+
+ <div class="card"><h3>O que cada R guardou no fim</h3><p class="lead">A lista é igual nos três Stores (o verificador confere). O 1-5 está em destaque.</p>
+  <div class="rs">${rs||'<p class="nota">As listas não bateram ou falta alguma leitura final.</p>'}</div></div>
+
+ <div class="card"><h3>Logs brutos</h3><p class="lead">Tudo que cada processo imprimiu. O filtro começa no 1-5.</p>
+  <div class="ltabs">${r.arquivos.map(n=>`<button class="lt" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+  <div class="busca"><input id="filtro" value="1-5" placeholder="filtrar, ex.: 1-5, REPETIDO"><span class="nota" id="cont" style="margin:0"></span></div>
+  <pre class="log" id="log">Escolha um arquivo.</pre></div>`;
+ $$('.lt[data-n]').forEach(b=>b.onclick=()=>{arq=b.dataset.n;$$('.lt[data-n]').forEach(x=>x.classList.toggle('on',x===b));log()});
+ $('#filtro').oninput=log;
+ const ini=r.arquivos.includes('cliente1.log')?'cliente1.log':r.arquivos[0];const b=$$('.lt[data-n]').find(x=>x.dataset.n===ini);if(b)b.click();
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+async function log(){
+ if(!arq||!atual)return;const f=$('#filtro').value;
+ const r=await api(`/api/arquivo?caminho=${encodeURIComponent(atual)}&nome=${encodeURIComponent(arq)}&filtro=${encodeURIComponent(f)}`);
+ $('#cont').textContent=`${r.filtradas} de ${r.total} linhas${r.filtradas>r.mostradas?' · mostrando '+r.mostradas:''}`;
+ $('#log').innerHTML=r.linhas.map(l=>{let h=esc(l);if(f)h=h.split(esc(f)).join(`<mark>${esc(f)}</mark>`);
+  const c=/DESCONHECIDO|VIOLACAO|ERRO|QUEDA|Exception/.test(l)?'lr':/COMMITTED|REPETIDO|RESUMO|APLICADO/.test(l)?'lg':'';return `<span class="${c}">${h}</span>`}).join('\n')||'<span class="nota">Nenhuma linha com esse filtro.</span>';
+}
+
+/* ---------- ao vivo ---------- */
+const FASES=['Subindo os 13 processos','Cluster pronto','Falha preparada','Clientes mandando pedidos','Store voltando','Conferindo as 3 cópias','Rodada concluída'];
+function traduzEv(e){
+ const l=e.linha,p=e.proc;let m;
+ if(m=l.match(/^COMMITTED cliente=(\d) request_id=(\S+) resposta_ms=(\d+)/)) return Number(m[3])>1500?`Cliente ${m[1]} recebe COMMITTED do ${m[2]} depois de ${fmt(+m[3])}`:null;
+ if(m=l.match(/^DESCONHECIDO (\S+)/)) return `${p.replace('cliente','Cliente ')} ficou sem resposta no ${m[1]}: vai reenviar o mesmo número`;
+ if(m=l.match(/^QUEDA (\S+)/)) return `${p.replace('store','Store ')} caiu de propósito (${m[1]})`;
+ if(/^ARMADO/.test(l)) return `${p.replace('store','Store ')} está armado: vai cair quando o 1-5 chegar`;
+ if(m=l.match(/^REPETIDO (\S+) (\d+)/)) return `${p.replace('store','Store ').replace('retorno','Store que voltou')} recebe o ${m[1]} de novo, vê que já está na posição ${m[2]} e não grava`;
+ if(m=l.match(/^APLICADO (R\d) (\S+)/)) return `${p.replace('store','Store ').replace('retorno','Store que voltou')} (dono) grava o ${m[2]} no ${m[1]}`;
+ if(/backup acks|Indeterminate/.test(l)) return `${p.replace('sync','Sync ')}: faltou a confirmação de um backup, não responde COMMITTED`;
+ if(/^PAR_INTERROMPIDO/.test(l)) return `${p.replace('sync','Sync ')} para de propósito entre as duas escritas do par`;
+ if(/^SERVIDOR_PRONTO/.test(l)) return `${p.replace('sync','Sync ')} pronto para receber pedidos`;
+ if(/^PRONTO/.test(l)) return `${p.replace('store','Store ').replace('retorno','Store que voltou')} entrou no cluster`;
+ if(/^PAR /.test(l)) return null;
+ return l;
+}
+let vivoN=0,vivoPasta=null;
+async function vivo(){
+ const v=await api('/api/vivo'), r=v.rodada, g=v.progresso;
+ const tot=g.total, feitas=g.feitas;
+ const ativo=v.rodando;
+ $('#vivoTitulo').textContent=ativo?(r&&r.nome?`Rodada ${Math.min(g.iniciadas,tot||g.iniciadas)}${tot?' de '+tot:''} · ${r.nome}`:'Preparando…'):(r&&r.nome?`Última rodada · ${r.nome}`:'Nada rodando');
+ const cen=r&&r.nome?cenario(r.nome):null;
+ $('#vivoSub').textContent=cen&&cen.texto?cen.texto:'Escolha um cenário na lateral e clique em Rodar.';
+ const frac=tot?Math.min(1,(feitas+(ativo&&r?(r.fase/6):0))/tot):(ativo?.1:0);
+ $('#vivoBarra').style.width=(ativo||feitas?frac*100:0)+'%';
+ const fase=r&&r.fase!=null?r.fase:-1;
+ $('#fases').innerHTML=FASES.map((f,i)=>`<div class="fase ${i<fase||(i===fase&&i===6)?'feita':i===fase?'agora':''}">${f}</div>`).join('');
+ if(!r||!r.processos){return}
+ const P=r.processos, rot={parado:'desligado',subindo:'subindo…',pronto:'pronto',armado:'armado',caiu:'caiu'};
+ const tile=(id,nome)=>{let s=P[id]||'parado';return `<div class="pr s-${s}">${nome}<small>${rot[s]}</small></div>`};
+ $('#pStore').innerHTML=[1,2,3].map(n=>tile('store'+n,'Store '+n)).join('')+(P.retorno!=='parado'?tile('retorno','Store que voltou'):'');
+ $('#pSync').innerHTML=[1,2,3,4,5].map(n=>tile('sync'+n,'Sync '+n)).join('');
+ $('#pApoio').innerHTML=tile('observador','Observador')+(P.queda_ocioso?'<div class="pr s-caiu">Dono do R5<small>desligado antes da carga</small></div>':'');
+ $('#clientes').innerHTML=r.clientes.map(c=>`<div class="cl"><b>Cliente ${c.n}</b><div class="trilha">${Array.from({length:10},(_,i)=>`<span class="${i<c.ok?'f':(i===c.ok&&c.estado==='esperando'?'w':'')}"></span>`).join('')}</div>
+   <div class="meta">${c.estado==='parado'?'não começou':`${c.ok}/10${c.reenvios?` · ${c.reenvios} reenvio${c.reenvios>1?'s':''}`:''}${c.estado==='esperando'&&c.ultimo?`<br>esperando ${c.ultimo}`:''}`}</div></div>`).join('');
+ const O=r.observador;
+ $('#rsVivo').innerHTML=['R1','R2','R3','R4','R5'].map(x=>{const o=O.rs[x]||{ativos:0,pedido:'',ultimo:''};return `<div class="rv ${o.ativos>1?'bad':o.ativos===1?'on':''}"><b>${x}</b><div class="oc">${o.ativos}</div><small>${o.ativos?esc(o.pedido):(o.ultimo?'último: '+esc(o.ultimo):'—')}</small></div>`}).join('');
+ $('#obsRod').innerHTML=`<span><b>${O.entradas}</b> entradas registradas</span><span><b>${Object.values(O.rs).filter(o=>o.ativos>0).length}</b> Rs ocupados agora</span><span style="color:${O.violacoes?'var(--rust)':'var(--teal)'}"><b>${O.violacoes}</b> violações</span>`;
+ if(vivoPasta!==r.pasta){vivoPasta=r.pasta;vivoN=0;$('#feed').innerHTML=''}
+ const evs=r.eventos.map(e=>({e,t:traduzEv(e)})).filter(x=>x.t);
+ if(evs.length){const novos=evs.length-vivoN;vivoN=evs.length;$('#feed').innerHTML=evs.slice().reverse().map(({e,t},i)=>`<div class="fe ${e.tipo}${i<novos&&novos<evs.length+1&&vivoN!==novos?' novo':''}"><span class="pp">${esc(e.proc)}</span><div>${esc(t)}<span class="raw">${esc(e.linha)}</span></div></div>`).join('')}
+}
+setInterval(()=>{if(!$('#v-saida').classList.contains('esconde'))vivo()},1500);
+estado();setInterval(estado,1500);vivo();
+</script>
+</body></html>
