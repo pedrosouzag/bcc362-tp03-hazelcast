@@ -167,6 +167,18 @@ def comparar_historicos(pasta, recursos):
                           f"{len(final[recurso])},{lista_perdidos},{lista_errados}\n")
 
 
+"""Funcao que le o resumo do observador, se a rodada teve observador"""
+def ler_observador(pasta):
+    caminho = pasta / "observador.log"
+    if not caminho.exists():
+        return "-", "-"
+    resumo = [linha for linha in ler_linhas(caminho) if linha.startswith("RESUMO ")]
+    if not resumo:
+        return "?", "?"
+    campos = dict(parte.split("=") for parte in resumo[-1].split()[1:])
+    return campos["maximo_por_r"], campos["sobreposicoes"]
+
+
 """Funcao que calcula os resultados de uma rodada"""
 def verificar_rodada(pasta, terminal=0):
     total_r = int(pasta.name.split("-")[0][1:])
@@ -188,6 +200,7 @@ def verificar_rodada(pasta, terminal=0):
         posicao = math.ceil(len(latencias) * 0.95) - 1
         p95 = latencias[posicao]
     total = len(set(confirmados))
+    maximo_r, sobreposicoes = ler_observador(pasta)
     # 1 mostra o resumo na tela, 0 gera uma linha do csv
     if terminal == 1:
         print(f"Pedidos previstos  {clientes * TOTAL_PEDIDOS}")
@@ -196,13 +209,15 @@ def verificar_rodada(pasta, terminal=0):
         print(f"Efeitos extras     {repeticoes}")
         print(f"Perdas             {perdas}")
         print(f"Mediana em ms      {mediana}")
+        print(f"Maximo em um R     {maximo_r}")
+        print(f"Sobreposicoes      {sobreposicoes}")
         return
     print(f"{pasta.name},{total},{reenvios},{repeticoes},{perdas},{pendentes},"
-          f"{mediana},{p95},{intervalo},{recuperacao}")
+          f"{mediana},{p95},{intervalo},{recuperacao},{maximo_r},{sobreposicoes}")
 
 
 if __name__ == "__main__":
-    print("rodada,confirmados,reenvios,extras,perdas,pendentes,mediana_ms,p95_ms,intervalo_ms,recuperacao_ms")
+    print("rodada,confirmados,reenvios,extras,perdas,pendentes,mediana_ms,p95_ms,intervalo_ms,recuperacao_ms,maximo_por_r,sobreposicoes")
     for pasta in sorted(Path(sys.argv[1]).iterdir()):
         if pasta.is_dir() and pasta.name.startswith("r") and "-" in pasta.name and "-pares-" not in pasta.name:
             verificar_rodada(pasta)

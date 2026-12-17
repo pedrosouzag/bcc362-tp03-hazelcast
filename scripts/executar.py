@@ -100,8 +100,11 @@ def preparar_falha(cenario, dono):
     return numero
 
 
-"""Funcao que inicia os tres Stores e os cinco Syncs"""
+"""Funcao que inicia o observador, os tres Stores e os cinco Syncs"""
 def iniciar_cluster():
+    # o observador sobe primeiro para os Syncs conseguirem conectar nele
+    iniciar_processo("observador", 0, "observador")
+    esperar_resposta("observador", "OBSERVADOR_PRONTO")
     nomes = []
     for numero in MEMBROS:
         nome = f"store{numero}"
@@ -145,6 +148,14 @@ def executar_rodada(cenario):
         estado = enviar_comando(nome, "estado", "FIM_ESTADO")
         with open(pasta / f"{nome}.final", "w", encoding="utf-8") as arquivo:
             arquivo.write(estado)
+    mostrar_observador()
+
+
+"""Funcao que pede ao observador o resumo da rodada"""
+def mostrar_observador():
+    resposta = enviar_comando("observador", "resumo", "RESUMO")
+    linha = resposta[resposta.index("RESUMO"):].splitlines()[0]
+    print(f"Observador | {linha}", flush=True)
 
 
 """Funcao que encerra so os processos desta rodada"""
