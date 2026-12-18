@@ -57,7 +57,7 @@ Cada chave R1 a R5 guarda o histórico de ids gravados, separados por vírgula (
 - Python 3.9 ou mais novo.
 - Hazelcast 5.4.0, que já está em `lib/`.
 - Portas livres: 5701–5705, 5801–5803, 6001–6005, 7000 (observador) e 8362 (painel).
-- O painel usa grupos de processos POSIX para parar uma rodada. Rode em Linux, macOS ou WSL. No Windows, use o WSL.
+- O painel roda no Windows, no Linux e no macOS. No Windows, use `python` no lugar de `python3`. O `java` e o `javac` do JDK 21 precisam estar no PATH.
 
 Todos os comandos rodam na raiz do repositório.
 
@@ -68,7 +68,7 @@ javac -encoding UTF-8 -cp "lib/*" -d bin src/*.java
 python3 scripts/painel.py
 ```
 
-Abra http://127.0.0.1:8362 no navegador. Pelo painel dá para compilar, testar, rodar todos os cenários e ver os resultados explicados. Para desligar, aperte Ctrl+C no terminal. Detalhes em [Painel web](#painel-web).
+Abra http://127.0.0.1:8362 no navegador. Pelo painel dá para compilar, testar, rodar todos os cenários, acompanhar ao vivo e rever cada teste passo a passo. Para desligar, aperte Ctrl+C no terminal. Detalhes em [Painel web](#painel-web).
 
 ### Pelo terminal
 
@@ -95,23 +95,23 @@ As rodadas novas ficam em `rodadas/`. Uma rodada com o mesmo nome não pode ser 
 
 ## Painel web
 
-O painel (`scripts/painel.py` e `scripts/painel.html`) é um servidor HTTP local, só com a biblioteca padrão do Python. Ele chama os mesmos scripts do terminal e só lê os arquivos das rodadas. Nada em `resultados/` é alterado.
+O painel (`scripts/painel.py` e `scripts/painel.html`) é um servidor HTTP local, só com a biblioteca padrão do Python. Ele chama os mesmos scripts do terminal e lê os arquivos das rodadas. Nada em `resultados/` é alterado.
 
-A lateral tem os controles:
-
-1. **Preparar:** Compilar, Testar verificador e Arquivar rodadas.
-2. **Rodar cenários de queda:** escolha um ou mais cenários, 1 a 3 repetições, e clique em Rodar.
-3. **Outros testes:** pedidos com dois Rs, sem backup × dois backups e o botão Parar. Parar manda Ctrl+C ao script, que encerra os processos Java da rodada. Uma rodada parada no meio fica sem as leituras finais e aparece como "não dá para avaliar".
-4. **Rodadas:** lista das rodadas de agora, das arquivadas e das gravadas em `resultados/`.
-
-A área principal tem quatro abas:
+São três abas:
 
 | Aba | O que mostra |
 | --- | --- |
-| Visão geral | Todas as rodadas de uma pasta em tabela, com totais de confirmados, reenvios, perdas e repetidos e um selo por rodada. |
-| Rodada | Veredito da rodada, números de correção e de tempo, resumo do observador, uma explicação em palavras do que os números querem dizer, a história do pedido `1-5` contada por cada processo, o que cada R guardou no fim (com o `1-5` em destaque) e os logs brutos com filtro. |
-| Saída ao vivo | A rodada em andamento: fase (subindo, cluster pronto, falha preparada, carga, Store voltando, conferindo cópias, concluída), estado de cada processo (subindo, pronto, armado, caiu), progresso de cada cliente de 0 a 10, quem está dentro de cada R segundo o observador e os acontecimentos dos logs traduzidos. O texto bruto do terminal fica recolhido no fim. |
-| Como ler os resultados | Guia fixo: as três garantias, os cenários e o significado de cada número. |
+| Ao vivo | Os botões para rodar e o desenho da arquitetura durante o teste: progresso de cada cliente, dono de cada R, Store que caiu e voltou, quantos Syncs o observador vê em cada R e uma lista do que está acontecendo. |
+| Passo a passo | O caminho do pedido `1-5` em uma rodada gravada, um passo por vez, com o desenho, a linha real do log e o quadro do observador naquele momento. Vale para os quatro cenários e para os dois ensaios com dois Rs. Dá para usar as setas do teclado. |
+| Resultados | Tabela das rodadas de cada pasta, o que quer dizer cada número, o detalhe de cada rodada e os logs. |
+
+Os botões da aba Ao vivo:
+
+1. **Preparar:** Compilar, Testar verificador e Arquivar rodadas.
+2. **Rodar cenários de queda:** marque um ou mais cenários, escolha de 1 a 3 repetições e clique em Rodar cenários.
+3. **Outros testes:** Pedidos com dois Rs, Sem backup × dois backups e o botão de parar, que encerra os processos Java da rodada. Uma rodada parada no meio fica sem as leituras finais e não dá para avaliar.
+
+O passo a passo lista primeiro as rodadas de `resultados/com-observador`. As rodadas dos slides também aparecem, mas são de antes do observador e ficam sem o quadro dele.
 
 ## Como funciona um pedido
 
@@ -217,7 +217,7 @@ O p95 fica perto de 4–5 s porque inclui os pedidos que esperaram o tempo limit
 
 ### Com o observador
 
-As rodadas em `resultados/` são anteriores ao observador. Rodando de novo a bateria completa com o observador (um de cada cenário e os dois ensaios em par), todas as rodadas tiveram 50 confirmados, 0 perdas e 0 repetidos. O observador marcou `maximo_por_r=1` e `sobreposicoes=0` em todas, com até 5 Rs sendo escritos ao mesmo tempo nos pedidos simples e até 4 nos pares.
+[`resultados/com-observador`](resultados/com-observador) guarda uma rodada de cada cenário e os dois ensaios em par, já com o observador. As outras rodadas em `resultados/` são anteriores a ele, inclusive as dos slides. Rodando de novo a bateria completa com o observador (um de cada cenário e os dois ensaios em par), todas as rodadas tiveram 50 confirmados, 0 perdas e 0 repetidos. O observador marcou `maximo_por_r=1` e `sobreposicoes=0` em todas, com até 5 Rs sendo escritos ao mesmo tempo nos pedidos simples e até 4 nos pares.
 
 ### Slides
 
