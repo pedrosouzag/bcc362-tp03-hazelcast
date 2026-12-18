@@ -6,6 +6,7 @@ Uso (na raiz do repositório, já compilado):
 import json
 import math
 import os
+import re
 import signal
 import statistics
 import subprocess
@@ -22,7 +23,7 @@ from verificar import calcular_tempos, contar_efeitos, ler_eventos, ler_historic
 
 PORTA = int(os.environ.get("PAINEL_PORTA", "8362"))
 CENARIOS = ["normal", "ocioso", "recebido", "propagacao"]
-PASTAS_GRAVADAS = ["resultados/cinco-r", "resultados/versao-simples"]
+PASTAS_GRAVADAS = ["resultados/com-observador", "resultados/cinco-r", "resultados/versao-simples"]
 
 trabalho = {"processo": None, "nome": "", "saida": "", "codigo": None, "inicio": 0.0}
 trava = threading.Lock()
@@ -34,7 +35,7 @@ trava = threading.Lock()
 def montar_comando(acao, dados):
     py = sys.executable
     if acao == "compilar":
-        fontes = sorted(str(p.relative_to(RAIZ)) for p in (RAIZ / "src").glob("*.java"))
+        fontes = sorted(p.relative_to(RAIZ).as_posix() for p in (RAIZ / "src").glob("*.java"))
         return ["javac", "-encoding", "UTF-8", "-cp", "lib/*", "-d", "bin", *fontes], "Compilar"
     if acao == "testar":
         return [py, "-u", "scripts/testar.py"], "Testes do verificador"
@@ -83,6 +84,10 @@ def parar():
     processo = trabalho["processo"]
     if not processo or processo.poll() is not None:
         return
+    # no windows nao existe grupo de processos, encerra o script e os java que ele abriu
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/PID", str(processo.pid), "/T", "/F"], capture_output=True)
+        return
     os.killpg(processo.pid, signal.SIGINT)
     for _ in range(100):
         if processo.poll() is not None:
@@ -114,11 +119,11 @@ def listar_rodadas():
         if not caminho.exists():
             return []
         return [p for p in sorted(caminho.iterdir()) if p.is_dir() and (p / "cliente1.log").exists()]
-    grupos.append({"grupo": "Rodadas de agora", "dica": "pasta rodadas/", "itens": [str(p.relative_to(RAIZ)) for p in pastas("rodadas")]})
+    grupos.append({"grupo": "Rodadas de agora", "dica": "pasta rodadas/", "itens": [p.relative_to(RAIZ).as_posix() for p in pastas("rodadas")]})
     lab = RAIZ / "laboratorio"
     if lab.exists():
         for sub in sorted(lab.iterdir(), reverse=True):
-            itens = [str(p.relative_to(RAIZ)) for p in pastas(sub.relative_to(RAIZ))]
+            itens = [p.relative_to(RAIZ).as_posix() for p in pastas(sub.relative_to(RAIZ))]
             if itens:
                 try:
                     data = time.strptime(sub.name, "rodadas-%Y%m%d-%H%M%S")
@@ -127,8 +132,8 @@ def listar_rodadas():
                     nome = f"Arquivo {sub.name}"
                 grupos.append({"grupo": nome, "dica": f"laboratorio/{sub.name}", "itens": itens})
     for base in PASTAS_GRAVADAS:
-        nome = {"resultados/cinco-r": "Bateria oficial · slides", "resultados/versao-simples": "Sem backup × 2 backups · slide 14"}.get(base, base)
-        grupos.append({"grupo": nome, "dica": base, "itens": [str(p.relative_to(RAIZ)) for p in pastas(base)]})
+        nome = {"resultados/com-observador": "Com observador", "resultados/cinco-r": "Bateria oficial · slides", "resultados/versao-simples": "Sem backup × 2 backups · slide 14"}.get(base, base)
+        grupos.append({"grupo": nome, "dica": base, "itens": [p.relative_to(RAIZ).as_posix() for p in pastas(base)]})
     return grupos
 
 
@@ -186,7 +191,7 @@ def resumir(pasta):
 
     arquivos = sorted(p.name for p in pasta.iterdir() if p.suffix in (".log", ".final", ".csv"))
     return {
-        "nome": pasta.name, "caminho": str(pasta.relative_to(RAIZ)),
+        "nome": pasta.name, "caminho": pasta.relative_to(RAIZ).as_posix(),
         "confirmados": len(set(confirmados)), "reenvios": reenvios,
         "perdas": perdas, "extras": extras, "copias_iguais": recursos is not None,
         "mediana": mediana, "p95": p95, "intervalo": intervalo, "recuperacao": recuperacao,
@@ -243,7 +248,7 @@ def ler_arquivo(pasta, nome, filtro):
 
 """# Acompanhamento ao vivo"""
 
-vivo = {"pasta": None, "offsets": {}, "eventos": [], "obs": {}, "obs_entradas": 0, "obs_violacoes": 0}
+vivo = {"pasta": None, "inicio": 0.0, "offsets": {}, "eventos": [], "obs": {}, "obs_entradas": 0, "obs_violacoes": 0, "donos": {}, "caido": 0}
 trava_vivo = threading.Lock()
 
 
@@ -261,6 +266,9 @@ def evento(nome, linha):
     proc = nome.replace(".log", "")
     if nome == "observador.log":
         return None
+    # dos pedidos normais so interessa o 1-5
+    if linha.startswith(("COMMITTED", "REPETIDO")) and not re.search(r"[ =]1-5( |$)", linha):
+        return None
     regras = [
         ("COMMITTED", "ok"), ("DESCONHECIDO", "aviso"), ("QUEDA", "queda"), ("ARMADO", "aviso"),
         ("REPETIDO", "ok"), ("PAR_INTERROMPIDO", "aviso"), ("backup acks", "aviso"),
@@ -274,6 +282,19 @@ def evento(nome, linha):
         if chave in linha:
             return {"proc": proc, "tipo": tipo, "linha": linha[:200]}
     return None
+
+
+"""Funcao que da a ordem dos acontecimentos de uma queda, os logs nao tem hora em toda linha"""
+def ordem_evento(linha, rodada):
+    gravou = 7 if "recebido" in rodada else 2
+    if "pares" in rodada and linha.startswith("APLICADO R2"):
+        gravou = 8.5 if "interrupcao" in rodada else 2.5
+    ordem = [("PRONTO", 0), ("ARMADO", 1), ("APLICADO", gravou), ("QUEDA", 3), ("PAR_INTERROMPIDO", 3),
+             ("DESCONHECIDO", 4), ("backup acks", 5), ("Indeterminate", 5), ("DONO", 6), ("REPETIDO", 8), ("COMMITTED", 9), ("RESUMO", 10)]
+    for chave, posicao in ordem:
+        if chave in linha:
+            return posicao
+    return 2
 
 
 """Funcao que le so o que foi escrito desde a ultima consulta"""
@@ -298,9 +319,11 @@ def ao_vivo():
         pasta = rodada_atual()
         if pasta is None:
             return {"pasta": None}
-        if vivo["pasta"] != pasta:
-            vivo.update(pasta=pasta, offsets={}, eventos=[], obs={}, obs_entradas=0, obs_violacoes=0)
+        # a pasta pode ter o mesmo nome da rodada anterior, por isso olha o inicio tambem
+        if vivo["pasta"] != pasta or vivo["inicio"] != trabalho["inicio"]:
+            vivo.update(pasta=pasta, inicio=trabalho["inicio"], offsets={}, eventos=[], obs={}, obs_entradas=0, obs_violacoes=0, donos={}, caido=0)
         agora = time.time()
+        novos = []
         for arquivo in sorted(pasta.glob("*.log")):
             for linha in ler_novo(arquivo):
                 if arquivo.name == "observador.log":
@@ -308,18 +331,41 @@ def ao_vivo():
                     if linha.startswith("OBS ") and len(partes) >= 5:
                         evento_obs, recurso, pedido = partes[1], partes[2], partes[3]
                         ativos = int(partes[4].split("=")[1])
+                        antes = vivo["obs"].get(recurso, {"maximo": 0, "entradas": 0})
                         vivo["obs"][recurso] = {"ativos": ativos, "pedido": pedido if evento_obs == "BEGIN" else "",
-                                                "ultimo": pedido}
+                                                "maximo": max(antes["maximo"], ativos),
+                                                "entradas": antes["entradas"] + (evento_obs == "BEGIN")}
                         if evento_obs == "BEGIN":
                             vivo["obs_entradas"] += 1
                     elif linha.startswith("VIOLACAO"):
                         vivo["obs_violacoes"] += 1
-                        vivo["eventos"].append({"proc": "observador", "tipo": "queda", "linha": linha, "t": agora})
+                        novos.append({"proc": "observador", "tipo": "queda", "linha": linha, "t": agora})
                     continue
+                # dono de cada R, pelo estado dos Stores e pelo que o Sync viu ao gravar
+                if linha.startswith("QUEDA"):
+                    achou = re.match(r"store(\d)", arquivo.name)
+                    vivo["caido"] = int(achou[1]) if achou else vivo["donos"].get("R5", 0)
+                dono = re.match(r"(?:ESTADO|ACQUIRE) (R\d) .*?\b580([123])\b", linha)
+                recurso, numero = (dono[1], int(dono[2])) if dono else (None, 0)
+                # quem grava com copia=false e o dono, mesmo antes de o Sync saber
+                gravou = re.match(r"APLICADO (R\d) .*copia=false", linha)
+                achou = re.match(r"store(\d)", arquivo.name)
+                if gravou and achou:
+                    recurso, numero = gravou[1], int(achou[1])
+                # linha antiga pode apontar pro Store que ja caiu
+                if numero and (numero != vivo["caido"] or (pasta / "retorno.log").exists()):
+                    anterior = vivo["donos"].get(recurso)
+                    vivo["donos"][recurso] = numero
+                    if recurso == "R5" and anterior == vivo["caido"] != numero and anterior:
+                        novos.append({"proc": "R5", "tipo": "ok", "linha": f"DONO R5 {numero}", "t": agora})
                 ev = evento(arquivo.name, linha)
                 if ev:
                     ev["t"] = agora
-                    vivo["eventos"].append(ev)
+                    novos.append(ev)
+        # linhas lidas juntas vem por arquivo, aqui ficam na ordem em que as coisas acontecem
+        for ev in sorted(novos, key=lambda e: ordem_evento(e["linha"], pasta.name)):
+            ev["s"] = round(agora - trabalho["inicio"]) if trabalho["inicio"] else None
+            vivo["eventos"].append(ev)
         vivo["eventos"] = vivo["eventos"][-200:]
 
         processos = {}
@@ -340,6 +386,10 @@ def ao_vivo():
         if queda_ocioso:
             linha = (pasta / "queda.log").read_text(encoding="utf-8", errors="replace")
             processos["queda_ocioso"] = linha.strip()
+            # quem foi desligado era o dono do R5 no primeiro estado
+            primeiro = re.search(r"ESTADO R5 \d+ 580([123])", texto("store1") or "")
+            if primeiro:
+                processos[f"store{primeiro[1]}"] = "caiu"
         for n in range(1, 6):
             t = texto(f"sync{n}")
             processos[f"sync{n}"] = "parado" if t is None else ("pronto" if "SERVIDOR_PRONTO" in t else "subindo")
@@ -371,10 +421,10 @@ def ao_vivo():
         elif all(processos[f"sync{n}"] == "pronto" for n in range(1, 6)): fase = 1
         else: fase = 0
 
-        return {"pasta": str(pasta.relative_to(RAIZ)), "nome": pasta.name, "fase": fase, "processos": processos,
-                "clientes": clientes, "finais": finais,
+        return {"pasta": pasta.relative_to(RAIZ).as_posix(), "nome": pasta.name, "fase": fase, "processos": processos,
+                "clientes": clientes, "finais": finais, "donos": vivo["donos"],
                 "observador": {"rs": vivo["obs"], "entradas": vivo["obs_entradas"], "violacoes": vivo["obs_violacoes"]},
-                "eventos": vivo["eventos"][-60:], "agora": agora}
+                "eventos": vivo["eventos"], "agora": agora}
 
 
 """Funcao que conta quantas rodadas o script atual ja fez"""
