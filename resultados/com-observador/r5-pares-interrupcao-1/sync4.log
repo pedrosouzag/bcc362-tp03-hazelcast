@@ -1,0 +1,72 @@
+OBSERVADOR_CONECTADO
+SERVIDOR_PRONTO id=4
+PAR 4-1 R2 R1 ordem=R1,R2
+LOCK_PAR 4-1 R1
+LOCK_PAR 4-1 R2
+ACQUIRE R1 4-1 fence=9 dono=Member [127.0.0.1]:5803 - 038f6de2-52f6-4bcf-90cb-2e39f745f723
+GRAVADO 4-1 versao=3
+ACQUIRE R2 4-1 fence=18 dono=Member [127.0.0.1]:5803 - 038f6de2-52f6-4bcf-90cb-2e39f745f723
+GRAVADO 4-1 versao=3
+PAR 4-2 R3 R2 ordem=R2,R3
+LOCK_PAR 4-2 R2
+LOCK_PAR 4-2 R3
+ACQUIRE R2 4-2 fence=35 dono=Member [127.0.0.1]:5803 - 038f6de2-52f6-4bcf-90cb-2e39f745f723
+GRAVADO 4-2 versao=8
+ACQUIRE R3 4-2 fence=36 dono=Member [127.0.0.1]:5803 - 038f6de2-52f6-4bcf-90cb-2e39f745f723
+GRAVADO 4-2 versao=3
+PAR 4-3 R4 R3 ordem=R3,R4
+LOCK_PAR 4-3 R3
+LOCK_PAR 4-3 R4
+ACQUIRE R3 4-3 fence=55 dono=Member [127.0.0.1]:5803 - 038f6de2-52f6-4bcf-90cb-2e39f745f723
+GRAVADO 4-3 versao=8
+ACQUIRE R4 4-3 fence=56 dono=Member [127.0.0.1]:5802 - 159637b1-ca20-4175-9bad-fc6da269f6ac
+GRAVADO 4-3 versao=3
+PAR 4-4 R5 R4 ordem=R4,R5
+LOCK_PAR 4-4 R4
+LOCK_PAR 4-4 R5
+ACQUIRE R4 4-4 fence=75 dono=Member [127.0.0.1]:5802 - 159637b1-ca20-4175-9bad-fc6da269f6ac
+GRAVADO 4-4 versao=8
+ACQUIRE R5 4-4 fence=76 dono=Member [127.0.0.1]:5803 - 038f6de2-52f6-4bcf-90cb-2e39f745f723
+GRAVADO 4-4 versao=3
+PAR 4-5 R2 R1 ordem=R1,R2
+LOCK_PAR 4-5 R1
+LOCK_PAR 4-5 R2
+ACQUIRE R1 4-5 fence=95 dono=Member [127.0.0.1]:5803 - 038f6de2-52f6-4bcf-90cb-2e39f745f723
+GRAVADO 4-5 versao=8
+ACQUIRE R2 4-5 fence=96 dono=Member [127.0.0.1]:5803 - 038f6de2-52f6-4bcf-90cb-2e39f745f723
+GRAVADO 4-5 versao=12
+PAR 4-6 R2 R1 ordem=R1,R2
+LOCK_PAR 4-6 R1
+LOCK_PAR 4-6 R2
+ACQUIRE R1 4-6 fence=111 dono=Member [127.0.0.1]:5803 - 038f6de2-52f6-4bcf-90cb-2e39f745f723
+GRAVADO 4-6 versao=12
+ACQUIRE R2 4-6 fence=112 dono=Member [127.0.0.1]:5803 - 038f6de2-52f6-4bcf-90cb-2e39f745f723
+GRAVADO 4-6 versao=16
+PAR 4-7 R3 R2 ordem=R2,R3
+LOCK_PAR 4-7 R2
+LOCK_PAR 4-7 R3
+ACQUIRE R2 4-7 fence=131 dono=Member [127.0.0.1]:5803 - 038f6de2-52f6-4bcf-90cb-2e39f745f723
+GRAVADO 4-7 versao=21
+ACQUIRE R3 4-7 fence=133 dono=Member [127.0.0.1]:5803 - 038f6de2-52f6-4bcf-90cb-2e39f745f723
+GRAVADO 4-7 versao=12
+PAR 4-8 R4 R3 ordem=R3,R4
+LOCK_PAR 4-8 R3
+LOCK_PAR 4-8 R4
+ACQUIRE R3 4-8 fence=151 dono=Member [127.0.0.1]:5803 - 038f6de2-52f6-4bcf-90cb-2e39f745f723
+GRAVADO 4-8 versao=16
+ACQUIRE R4 4-8 fence=152 dono=Member [127.0.0.1]:5802 - 159637b1-ca20-4175-9bad-fc6da269f6ac
+GRAVADO 4-8 versao=12
+PAR 4-9 R5 R4 ordem=R4,R5
+LOCK_PAR 4-9 R4
+LOCK_PAR 4-9 R5
+ACQUIRE R4 4-9 fence=171 dono=Member [127.0.0.1]:5802 - 159637b1-ca20-4175-9bad-fc6da269f6ac
+GRAVADO 4-9 versao=16
+ACQUIRE R5 4-9 fence=172 dono=Member [127.0.0.1]:5803 - 038f6de2-52f6-4bcf-90cb-2e39f745f723
+GRAVADO 4-9 versao=7
+PAR 4-10 R1 R5 ordem=R1,R5
+LOCK_PAR 4-10 R1
+LOCK_PAR 4-10 R5
+ACQUIRE R1 4-10 fence=191 dono=Member [127.0.0.1]:5803 - 038f6de2-52f6-4bcf-90cb-2e39f745f723
+GRAVADO 4-10 versao=17
+ACQUIRE R5 4-10 fence=192 dono=Member [127.0.0.1]:5803 - 038f6de2-52f6-4bcf-90cb-2e39f745f723
+GRAVADO 4-10 versao=11

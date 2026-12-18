@@ -1,0 +1,34 @@
+CLIENTE id=4 pedidos=10 espera=150..150ms semente=362
+ENVIO 4-1 1
+COMMITTED cliente=4 request_id=4-1 resposta_ms=4028
+FIM 4-1 1797597733196
+ENVIO 4-2 1
+COMMITTED cliente=4 request_id=4-2 resposta_ms=14
+FIM 4-2 1797597733379
+ENVIO 4-3 1
+COMMITTED cliente=4 request_id=4-3 resposta_ms=14
+FIM 4-3 1797597733552
+ENVIO 4-4 1
+COMMITTED cliente=4 request_id=4-4 resposta_ms=13
+FIM 4-4 1797597733725
+ENVIO 4-5 1
+COMMITTED cliente=4 request_id=4-5 resposta_ms=13
+FIM 4-5 1797597733901
+ENVIO 4-6 1
+COMMITTED cliente=4 request_id=4-6 resposta_ms=12
+FIM 4-6 1797597734073
+ENVIO 4-7 1
+DESCONHECIDO 4-7 java.net.SocketTimeoutException: Read timed out
+ENVIO 4-7 2
+COMMITTED cliente=4 request_id=4-7 resposta_ms=5021
+FIM 4-7 1797597739257
+ENVIO 4-8 1
+COMMITTED cliente=4 request_id=4-8 resposta_ms=14
+FIM 4-8 1797597739434
+ENVIO 4-9 1
+COMMITTED cliente=4 request_id=4-9 resposta_ms=8
+FIM 4-9 1797597739604
+ENVIO 4-10 1
+COMMITTED cliente=4 request_id=4-10 resposta_ms=8
+FIM 4-10 1797597739777
+CLIENTE_CONCLUIDO id=4 pedidos=10
